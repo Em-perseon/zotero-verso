@@ -1,14 +1,16 @@
 # Verso for Zotero
 
-[English](README.en.md) · [下载插件 v0.2.4](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi) · [离线演示](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-preview.html) · [从源码构建](DEVELOPMENT.md)
+[English](README.en.md) · [下载插件 v0.2.4](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi) · [50 秒视频](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4) · [离线演示](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html) · [反馈与贡献](#反馈与贡献)
 
 **在 Zotero 里，回到你提问的那句话。**
 
-读到一段没看懂的原文，划选后点「提问」，在右栏和 Codex 讨论。过几天重开 PDF，点页边气泡就能接着问。整篇论文的主对话和每一处选段的讨论分开保留。
+读论文时，可以在右栏问 Codex 整篇论文讲了什么，也可以选中几行，点「提问」单独讨论。下次再读到这段，点页边气泡就能看到当时的原文和回答。换一篇论文，「本文」里的对话也跟着切换。
 
-![Zotero 左侧打开示例论文，Verso 右栏用可拖动的斜率图解释负交互项](docs/reader.png)
+[![Verso 操作演示。全文提问、点击页码、划词追问、切换论文、从页边找回对话](docs/walkthrough.webp)](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4)
 
-*上图取自 macOS 上的 Zotero 10 测试库，使用虚构论文、示例对话和交互图。实际回答是否配图由模型决定。*
+[下载完整视频 · 50 秒 · 1080p · 含配乐](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4) ｜ [试用 Transformer 离线演示](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html)
+
+*视频取自 macOS 上的 Zotero 测试库，问答为示例。演示使用本机 Codex。已有的 ChatGPT 网页对话可以手动关联链接，历史记录不会自动导入。*
 
 ## 开始使用
 
@@ -19,7 +21,7 @@
 3. 如果本机 Codex 已登录，可以直接使用。否则在「设置 → Verso」里点「使用 ChatGPT 登录」。若找不到程序，在设置中填写 Codex 可执行文件的绝对路径，再保存并重新连接。
 4. 打开 PDF，展开右栏，点书本图标进入 Verso。输入问题后按 Enter 发送，Shift + Enter 换行。点信息、摘要或笔记图标即可切回文献详情。
 
-想先试试手感，可以下载[离线演示](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-preview.html)，用浏览器打开，拖动图中的 β。演示使用模拟回答，无需登录。页边气泡和选段讨论需要在 Zotero 里体验。
+想先试试手感，可以下载[离线演示](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html)，用浏览器打开，把除数从 1 拖到 8，看看三个词的注意力权重怎么变。演示使用模拟回答，无需登录。页边气泡和选段讨论需要在 Zotero 里体验。
 
 ## 在原文旁提问
 
@@ -38,7 +40,11 @@
 
 ## 在本机对话里看图
 
-直接在右栏提问即可。安装了官方 Visualize 技能的 Codex 可以自行决定是否配图。想指定交互效果，可以问「用一张能拖动参数的图，解释这两组数据为什么会相交」。Verso 不追加绘图指令，也不发起第二次模型请求。
+![在 Zotero 中阅读 Transformer 笔记，拖动 Verso 右栏里的滑块观察注意力权重](docs/reader.png)
+
+*上图取自 macOS 上的 Zotero 10 测试库，使用基于 [Attention Is All You Need](https://arxiv.org/abs/1706.03762) 的阅读笔记、模拟对话和教学示例图。实际回答是否配图由模型决定。*
+
+直接在右栏提问即可。安装了官方 Visualize 技能的 Codex 可以自行决定是否配图。想指定交互效果，可以问「用一张能拖动参数的图，解释注意力分数为什么要除以 √dₖ」。Verso 不追加绘图指令，也不发起第二次模型请求。
 
 默认文件权限为「仅写入本次对话的图表目录」。这项设置只允许 Codex 在当前会话当天的图表目录内写文件。原 PDF 和论文工作目录保持只读。之前明确选过「只读」的用户可通过「＋ → 权限 → 文件访问范围」切换。旧版 Codex 不支持限定目录或图表目录不可用时，Verso 保持只读。
 
@@ -65,7 +71,10 @@
 
 ## 反馈与贡献
 
-欢迎[报告问题](https://github.com/Em-perseon/zotero-verso/issues)或提交改进。请附上系统、Zotero、Verso 和 Codex 的版本，以及最短复现步骤。分享截图和日志前请遮住本机路径、账号信息、私人对话和未发表的论文内容。
+**你上一次读论文时，在哪一步不得不切到另一个窗口？** 欢迎[开一个 Issue](https://github.com/Em-perseon/zotero-verso/issues/new)，讲讲当时想弄懂什么、怎么做的、哪一步最费事。还没想好怎么改也可以。
+
+- 遇到问题时，请附上系统、Zotero、Verso 和 Codex 的版本，以及最短复现步骤。分享截图和日志前请遮住本机路径、账号信息、私人对话和未发表的论文内容。
+- 想一起改进？可以先看[已有讨论](https://github.com/Em-perseon/zotero-verso/issues)和[开发与验证](DEVELOPMENT.md)。欢迎提交 PR，修正文档、补测试或改进阅读体验。
 
 Verso 是基于 [Zotero Codex](https://github.com/RTLiang/zotero-codex) 开发的独立项目，沿用其 Codex 接入和部分阅读功能。感谢上游贡献者。
 
