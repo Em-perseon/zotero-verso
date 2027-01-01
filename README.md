@@ -74,6 +74,10 @@
 - 遇到问题时，请附上系统、Zotero、Verso 和 Codex 的版本，以及最短复现步骤。分享截图和日志前请遮住本机路径、账号信息、私人对话和未发表的论文内容。
 - 想一起改进？可以先看[已有讨论](https://github.com/Em-perseon/zotero-verso/issues)和[开发与验证](DEVELOPMENT.md)。欢迎提交 PR，修正文档、补测试或改进阅读体验。
 
-Verso 是基于 [Zotero Codex](https://github.com/RTLiang/zotero-codex) 开发的独立项目，沿用其 Codex 接入和部分阅读功能。感谢上游贡献者。
+## 致谢
+
+Verso 基于 [Zotero Codex](https://github.com/RTLiang/zotero-codex) 二次开发，沿用了原项目中连接 Codex、提取 PDF 内容、将主对话与文献关联的代码。感谢 Zotero Codex 的作者和贡献者。
+
+在此基础上，我们重新设计了阅读侧栏，加入了独立的选段讨论和页边气泡。把鼠标移到气泡上，就能看清当时选中的原文，点一下就能接着聊。
 
 [开发与验证](DEVELOPMENT.md) · [MIT 许可](LICENSE) · [上游版本和第三方声明](NOTICE.md)

@@ -9,6 +9,7 @@ const assets = {
   visual: read("/dev/sample-visual.html"),
 };
 const html = read("/dev/preview.html")
+  .replace("</head>", () => `<!--\n${read("/LICENSE").trimEnd()}\n-->\n</head>`)
   .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, path) => "<style>" + read(path) + "</style>")
   .replace(/<script src="([^"]+)"><\/script>/g, (_, path) => {
     const data = path === "/dev/preview.js" ? "window.VersoDemo = " + JSON.stringify(assets) + ";\n" : "";

@@ -1,7 +1,7 @@
 [![Verso for Zotero — play the 50-second walkthrough](docs/verso.webp)](https://em-perseon.github.io/zotero-verso/?lang=en#play)
 
 <p align="center">
-  <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi">Download v0.2.4</a> · <a href="https://em-perseon.github.io/zotero-verso/?lang=en#play">Watch demo (50s)</a> · <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html">Offline demo</a> · <a href="#feedback-and-credits">Feedback</a> · <a href="README.md">简体中文</a>
+  <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi">Download v0.2.4</a> · <a href="https://em-perseon.github.io/zotero-verso/?lang=en#play">Watch demo (50s)</a> · <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html">Offline demo</a> · <a href="#feedback">Feedback</a> · <a href="README.md">简体中文</a>
 </p>
 
 **Return to a conversation from the sentence that started it.**
@@ -39,11 +39,17 @@ The Codex CLI runs on your computer. Submitting a question can send your questio
 
 Verso keeps paper and thread associations, selected text and PDF positions in Zotero preferences and the local Zotero data directory. Codex stores conversation content. Archiving or deleting a shared chat also affects that chat in Codex. The globe menu opens ChatGPT separately. Web history is not imported and PDFs are not uploaded automatically.
 
-## Feedback and credits
+## Feedback
 
 **When did you last have to leave Zotero while reading a paper?** [Open an issue](https://github.com/Em-perseon/zotero-verso/issues/new) and tell us what you were trying to understand, what you did and where you got stuck. A real example is enough.
 
 - For bugs, include steps to reproduce and the versions of Zotero, Verso, Codex and your operating system. Remove local paths, account details and private material from screenshots and logs.
 - Pull requests are welcome, including documentation fixes and tests. See the [open issues](https://github.com/Em-perseon/zotero-verso/issues) and [development guide](DEVELOPMENT.md).
 
-Verso is an independent adaptation of [Zotero Codex](https://github.com/RTLiang/zotero-codex). See the [MIT license](LICENSE) and [third-party notices](NOTICE.md).
+## Acknowledgments
+
+Verso builds on [Zotero Codex](https://github.com/RTLiang/zotero-codex). We use its code to connect to Codex, extract PDF text, and link each paper to its main conversation. Thank you to the authors and contributors of Zotero Codex.
+
+We redesigned the reader sidebar and added separate discussions for selected passages. Hover over a margin bubble to see the exact lines you selected, then click to resume the discussion.
+
+[Development guide](DEVELOPMENT.md) · [MIT license](LICENSE) · [Upstream version and third-party notices](NOTICE.md)
