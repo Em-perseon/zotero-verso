@@ -1,0 +1,16 @@
+{
+  "addons": {
+    "verso@zotero.local": {
+      "updates": [
+        {
+          "version": "0.2.4",
+          "update_link": "https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi",
+          "update_hash": "sha256:2cc3a300247f3e6994b3d0bd06c66ec815adee6d8bed8fba7ab95b15999d7f3c",
+          "applications": {
+            "zotero": { "strict_min_version": "10.0" }
+          }
+        }
+      ]
+    }
+  }
+}

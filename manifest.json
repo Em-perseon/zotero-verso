@@ -1,0 +1,19 @@
+{
+  "manifest_version": 2,
+  "name": "__MSG_extensionName__",
+  "version": "0.2.4",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "en_US",
+  "icons": {
+    "48": "content/icon.svg",
+    "96": "content/icon.svg"
+  },
+  "applications": {
+    "zotero": {
+      "id": "verso@zotero.local",
+      "update_url": "https://raw.githubusercontent.com/Em-perseon/zotero-verso/main/updates.json",
+      "strict_min_version": "10.0",
+      "strict_max_version": "*"
+    }
+  }
+}

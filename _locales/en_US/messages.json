@@ -1,0 +1,10 @@
+{
+  "extensionName": {
+    "message": "Verso",
+    "description": "The add-on name shown in Zotero."
+  },
+  "extensionDescription": {
+    "message": "Ask Codex about a passage in Zotero and return to the discussion from the PDF margin.",
+    "description": "A short description of the add-on."
+  }
+}

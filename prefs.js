@@ -1,0 +1,22 @@
+pref("extensions.zotero.verso.codexPath", "");
+pref("extensions.zotero.verso.lastThreadId", "");
+pref("extensions.zotero.verso.paperThreads", "{}");
+pref("extensions.zotero.verso.nativeChats", "{}");
+pref("extensions.zotero.verso.paperOnlyChats", true);
+pref("extensions.zotero.verso.model", "");
+pref("extensions.zotero.verso.reasoningEffort", "");
+pref("extensions.zotero.verso.serviceTier", "default");
+pref("extensions.zotero.verso.showWorkProcess", false);
+pref("extensions.zotero.verso.language", "auto");
+pref("extensions.zotero.verso.rememberReaderSidebarScroll", false);
+pref("extensions.zotero.verso.sidebarHeight", 0);
+pref("extensions.zotero.verso.approvalPolicy", "on-request");
+pref("extensions.zotero.verso.approvalsReviewer", "auto_review");
+pref("extensions.zotero.verso.sandbox", "visualizations");
+pref("extensions.zotero.verso.networkAccess", true);
+
+pref("extensions.zotero.verso.proxyMode", "inherit");
+pref("extensions.zotero.verso.proxyURL", "http://127.0.0.1:7890");
+pref("extensions.zotero.verso.proxyBypass", "localhost,127.0.0.1,::1");
+pref("extensions.zotero.verso.codexHome", "");
+pref("extensions.zotero.verso.workingDirectory", "");

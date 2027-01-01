@@ -1,0 +1,38 @@
+# Verso for Zotero
+
+[简体中文](README.md) · [Download v0.2.4](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi) · [Build from source](DEVELOPMENT.md)
+
+Ask Codex about a passage while reading a PDF in Zotero. Open the paper again on the same computer and click the margin bubble to return to that discussion.
+
+![A sample PDF and a response with an interactive chart in the Zotero reader](docs/reader.png)
+
+*Zotero 10 on macOS. The paper, conversation and chart are examples. Charts appear when Codex provides a supported visualization.*
+
+## Quick start
+
+1. Install [Zotero 10](https://www.zotero.org/download/) and the [Codex CLI](https://developers.openai.com/codex/cli/). This preview was tested on macOS. Windows and Linux have not been verified.
+2. Download the [XPI from the release](https://github.com/Em-perseon/zotero-verso/releases/tag/v0.2.4). In Zotero, choose **Tools → Plugins → gear icon → Install Plugin From File** and select it.
+3. Verso uses your existing Codex login. You can also sign in under **Settings → Verso**. Set the path to the Codex executable there if it isn't found.
+4. Open a PDF in the main window. Expand the right sidebar and select the book icon. Ask a question about the paper or highlight a passage and choose **Ask**.
+
+To try the interface without an account, download [the offline demo](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-preview.html) and open it in a browser. It uses simulated replies. The PDF margin controls require Zotero.
+
+## How discussions work
+
+- **Ask** starts a separate discussion about your selection. Click the page number to return to the text. The floating window is optional. Press Esc to dismiss it.
+- **Add to main chat** puts a quote in the draft. Add several to compare them. Nothing is sent until you submit.
+- **Margin bubbles** show the passage when hovered or focused. Click a bubble to resume the discussion or find the specific question in the main chat. A dotted bubble is an unsent draft. Closing the PDF tab discards unsent passage drafts. Verso's marks do not modify the PDF or create Zotero annotations.
+- **History** switches between the current paper and chats linked to papers in your library. Selecting a chat from another paper switches to that paper.
+- **Visualizations** can be reopened from the original local files. Moving the files or changing Codex storage may break playback. Verso does not ask for new charts automatically.
+
+## Data and permissions
+
+The Codex CLI runs on your computer. Submitting a question can send your question, selections, metadata and PDF content to the configured model service. Check whether you can share a paper before submitting it. File writes are limited by default to the current chat's visualization directory when supported. The plugin falls back to read-only access otherwise.
+
+Verso keeps paper and thread associations, selected text and PDF positions in Zotero preferences and the local Zotero data directory. Codex stores conversation content. Archiving or deleting a shared chat also affects that chat in Codex. The globe menu opens ChatGPT separately. Web history is not imported and PDFs are not uploaded automatically.
+
+## Feedback and credits
+
+[Report a problem](https://github.com/Em-perseon/zotero-verso/issues) with the version of Zotero, Verso, Codex and your operating system. Remove local paths, account details and private papers from screenshots and logs.
+
+Verso is an independent adaptation of [Zotero Codex](https://github.com/RTLiang/zotero-codex). See the [MIT license](LICENSE) and [third-party notices](NOTICE.md).

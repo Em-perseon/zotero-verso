@@ -1,0 +1,42 @@
+<style>
+  :root { color-scheme:light dark; --ink:var(--viz-series-1); --dim:var(--muted-foreground); }
+  body { margin:0; color:var(--ink); font:14px/1.75 system-ui,sans-serif; }
+  svg { display:block; width:100%; max-height:248px; fill:none; font:11px system-ui; font-variant-numeric:tabular-nums; }
+  text { fill:var(--dim); }
+  #value { fill:var(--ink); font-weight:600; }
+  label { display:flex; align-items:center; gap:12px; margin:8px 0 0; font-size:13px; }
+  input { appearance:none; flex:1; min-width:32px; height:24px; margin:0; background:linear-gradient(var(--border) 0 0) center/100% 2px no-repeat; cursor:pointer; }
+  input::-webkit-slider-thumb { appearance:none; width:13px; height:13px; border-radius:50%; background:var(--ink); }
+  input::-moz-range-thumb { width:13px; height:13px; border:none; border-radius:50%; background:var(--ink); }
+  output { min-width:3em; text-align:right; font-variant-numeric:tabular-nums; }
+  p { margin:16px 0 0; }
+</style>
+<svg viewBox="0 0 320 154" role="img" aria-label="虚线斜率固定为 0.8，实线斜率随交互项变化">
+  <path stroke="var(--border)" d="M24 14V144M24 104H302"/>
+  <path stroke="var(--border)" stroke-dasharray="2 4" d="M24 24H280M24 64H280M24 144H280"/>
+  <text x="5" y="28">1</text><text x="5" y="108">0</text><text x="4" y="11">Y</text><text x="311" y="108">X</text>
+  <path stroke="var(--dim)" stroke-width="1.4" stroke-dasharray="4 5" d="M24 104L280 40"/>
+  <text x="290" y="44">0.8</text>
+  <path id="line" stroke="var(--ink)" stroke-width="2" d="M24 104L280 80"/>
+  <circle id="dot" fill="var(--ink)" r="3.4" cx="280" cy="80"/>
+  <text id="value" x="290" y="84">0.3</text>
+</svg>
+<label>交互项 β<input aria-label="交互项" type="range" min="-1.2" max=".2" step=".1" value="-.5" id="beta"><output id="num" for="beta">−0.5</output></label>
+<p id="note">实线也在上升，只是比虚线更平缓。</p>
+<script>
+  const slider = document.getElementById("beta");
+  slider.addEventListener("input", () => {
+    const slope = Math.round(10 * slider.value) + 8;
+    const y = 104 - 8 * slope;
+    document.getElementById("num").value = (+slider.value).toFixed(1).replace("-", "−");
+    const value = document.getElementById("value");
+    value.textContent = (slope / 10).toFixed(1).replace("-", "−");
+    value.setAttribute("y", (slope > 8 ? Math.min(y, 24) : Math.max(y, 56)) + 4);
+    document.getElementById("line").setAttribute("d", "M24 104L280 " + y);
+    document.getElementById("dot").setAttribute("cy", y);
+    document.getElementById("note").textContent = slope < 0 ? "现在实线向下，虚线仍然向上。"
+      : slope === 0 ? "两项正好抵消，实线变成了水平线。"
+      : slope < 8 ? "实线也在上升，只是比虚线更平缓。"
+      : slope === 8 ? "两条线斜率相同，在图中重合。" : "实线比虚线更陡。";
+  });
+</script>

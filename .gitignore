@@ -1,0 +1,15 @@
+.DS_Store
+.playwright-cli/
+output/
+dist/
+node_modules/
+content/*.js
+
+!content/anchors.js
+!content/discussions.js
+!content/paper-index.js
+!content/markdown.js
+!content/native-chat.js
+!content/preferences.js
+!content/sidebar.js
+!content/visualize.js

@@ -1,0 +1,10 @@
+{
+  "extensionName": {
+    "message": "Verso",
+    "description": "Zotero 插件名称。"
+  },
+  "extensionDescription": {
+    "message": "在 Zotero 里划选 PDF 原文向 Codex 提问，点页边气泡回到当时的讨论。",
+    "description": "Zotero 插件简介。"
+  }
+}
