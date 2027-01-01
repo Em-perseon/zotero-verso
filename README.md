@@ -1,16 +1,12 @@
-# Verso for Zotero
+[![Verso for Zotero · 点击观看 50 秒演示](docs/verso.webp)](https://em-perseon.github.io/zotero-verso/#play)
 
-[English](README.en.md) · [下载插件 v0.2.4](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi) · [50 秒视频](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4) · [离线演示](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html) · [反馈与贡献](#反馈与贡献)
+<p align="center">
+  <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi">下载插件 v0.2.4</a> · <a href="https://em-perseon.github.io/zotero-verso/#play">观看 50 秒演示</a> · <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html">离线体验</a> · <a href="#反馈与贡献">反馈与贡献</a> · <a href="README.en.md">English</a>
+</p>
 
 **在 Zotero 里，回到你提问的那句话。**
 
-读论文时，可以在右栏问 Codex 整篇论文讲了什么，也可以选中几行，点「提问」单独讨论。下次再读到这段，点页边气泡就能看到当时的原文和回答。换一篇论文，「本文」里的对话也跟着切换。
-
-[![Verso 操作演示。全文提问、点击页码、划词追问、切换论文、从页边找回对话](docs/walkthrough.webp)](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4)
-
-[下载完整视频 · 50 秒 · 1080p · 含配乐](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4) ｜ [试用 Transformer 离线演示](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html)
-
-*视频取自 macOS 上的 Zotero 测试库，问答为示例。演示使用本机 Codex。已有的 ChatGPT 网页对话可以手动关联链接，历史记录不会自动导入。*
+用 Codex 问整篇论文，或选中几行，点「提问」单独讨论。切换论文，右栏里的对话也跟着切换。下次读到同一段，点页边气泡就能接着聊。
 
 ## 开始使用
 
@@ -22,6 +18,8 @@
 4. 打开 PDF，展开右栏，点书本图标进入 Verso。输入问题后按 Enter 发送，Shift + Enter 换行。点信息、摘要或笔记图标即可切回文献详情。
 
 想先试试手感，可以下载[离线演示](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html)，用浏览器打开，把除数从 1 拖到 8，看看三个词的注意力权重怎么变。演示使用模拟回答，无需登录。页边气泡和选段讨论需要在 Zotero 里体验。
+
+视频取自 Zotero 测试库，问答为示例。已有的 ChatGPT 网页对话可手动关联链接，历史记录不会自动导入。
 
 ## 在原文旁提问
 

@@ -1,16 +1,12 @@
-# Verso for Zotero
+[![Verso for Zotero — play the 50-second walkthrough](docs/verso.webp)](https://em-perseon.github.io/zotero-verso/?lang=en#play)
 
-[简体中文](README.md) · [Download v0.2.4](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi) · [50-second video](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4) · [Offline demo](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html) · [Feedback and credits](#feedback-and-credits)
+<p align="center">
+  <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi">Download v0.2.4</a> · <a href="https://em-perseon.github.io/zotero-verso/?lang=en#play">Watch demo (50s)</a> · <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html">Offline demo</a> · <a href="#feedback-and-credits">Feedback</a> · <a href="README.md">简体中文</a>
+</p>
 
 **Return to a conversation from the sentence that started it.**
 
-Ask Codex about the whole paper in Zotero, or select a few lines and choose **Ask** to start a separate discussion. When you come back, click the margin bubble to see the passage and your conversation together. Switch papers and the sidebar shows that paper’s chats.
-
-[![A walkthrough of questions, PDF references, passage discussions and per-paper history in Zotero](docs/walkthrough.webp)](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4)
-
-[Download the video · 50 seconds · 1080p · music](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4) · [Try the offline Transformer demo](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html)
-
-*Recorded in a Zotero test library on macOS with sample conversations. The walkthrough uses the local Codex CLI. You can link an existing ChatGPT conversation manually. Verso does not import your web history.*
+Ask Codex about a paper in Zotero, or select a few lines and choose **Ask** to discuss just that passage. Switch papers and the sidebar follows. Click a margin bubble to pick up where you left off.
 
 ## Quick start
 
@@ -20,6 +16,8 @@ Ask Codex about the whole paper in Zotero, or select a few lines and choose **As
 4. Open a PDF in the main window. Expand the right sidebar and select the book icon. Ask a question about the paper or highlight a passage and choose **Ask**.
 
 To try the interface without an account, download [the offline demo](https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html) and open it in a browser. Drag the divisor from 1 to 8 to see how scaling changes attention weights. Replies are simulated. The PDF margin controls require Zotero.
+
+The video uses sample conversations from a Zotero test library. You can link a ChatGPT conversation manually. Verso does not import your web history.
 
 ## How discussions work
 
