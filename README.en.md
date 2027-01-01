@@ -1,4 +1,4 @@
-[![Verso for Zotero — play the 50-second walkthrough](docs/verso.webp)](https://em-perseon.github.io/zotero-verso/?lang=en#play)
+[![Verso for Zotero — play the 50-second walkthrough](docs/images/verso.webp)](https://em-perseon.github.io/zotero-verso/?lang=en#play)
 
 <p align="center">
   <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/verso-0.2.4.xpi">Download v0.2.4</a> · <a href="https://em-perseon.github.io/zotero-verso/?lang=en#play">Watch demo (50s)</a> · <a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Attention.html">Offline demo</a> · <a href="#feedback">Feedback</a> · <a href="README.md">简体中文</a>
@@ -29,7 +29,7 @@ The video uses sample conversations from a Zotero test library. You can link a C
 
 ## Interactive example
 
-![Reading notes and an interactive chart of attention weights in the Zotero reader](docs/reader.png)
+![Reading notes and an interactive chart of attention weights in the Zotero reader](docs/images/reader.png)
 
 *Zotero 10 on macOS. The example uses reading notes on [Attention Is All You Need](https://arxiv.org/abs/1706.03762), a simulated conversation and illustrative scores. Charts appear when Codex provides a supported visualization.*
 
@@ -44,7 +44,7 @@ Verso keeps paper and thread associations, selected text and PDF positions in Zo
 **When did you last have to leave Zotero while reading a paper?** [Open an issue](https://github.com/Em-perseon/zotero-verso/issues/new) and tell us what you were trying to understand, what you did and where you got stuck. A real example is enough.
 
 - For bugs, include steps to reproduce and the versions of Zotero, Verso, Codex and your operating system. Remove local paths, account details and private material from screenshots and logs.
-- Pull requests are welcome, including documentation fixes and tests. See the [open issues](https://github.com/Em-perseon/zotero-verso/issues) and [development guide](DEVELOPMENT.md).
+- Pull requests are welcome, including documentation fixes and tests. See the [open issues](https://github.com/Em-perseon/zotero-verso/issues) and [contribution guide](docs/CONTRIBUTING.md) (in Chinese).
 
 ## Acknowledgments
 

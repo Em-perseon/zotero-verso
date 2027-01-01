@@ -1,15 +1,22 @@
-.DS_Store
-.playwright-cli/
-output/
+# Local builds, release files, and private verification data
 dist/
-node_modules/
-content/*.js
+output/
+*.xpi
+/verso-*-source.zip
 
-!content/anchors.js
-!content/discussions.js
-!content/paper-index.js
-!content/markdown.js
-!content/native-chat.js
-!content/preferences.js
-!content/sidebar.js
-!content/visualize.js
+# Dependencies and local tooling
+node_modules/
+.playwright-cli/
+*.tsbuildinfo
+npm-debug.log*
+.DS_Store
+
+# TypeScript outputs only. Hand-written content scripts belong in Git.
+/content/codex-client.js
+/content/diagram-frame.js
+/content/interactive-frame.js
+/content/interactive-ui.js
+/content/localization.js
+/content/main.js
+/content/protocol.js
+/content/runtime-settings.js
