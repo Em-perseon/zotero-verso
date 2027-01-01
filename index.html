@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Verso for Zotero · 50 秒演示</title>
+<meta name="description" content="在 Zotero 里读论文、划词提问，再从页边找回当时的讨论。">
+<style>
+:root{font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;--bg:#f6f6f7;--ink:#1d1d1f;--dim:#626267;--line:#dcdce0;--active:#161618;--glow:#ffffff;--shadow:0 14px 40px -12px #22223021,0 1px 4px #22223012}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 10%,var(--glow),var(--bg) 78%);color:var(--ink);min-height:100vh;min-height:100svh;display:grid;align-content:center}
+main{width:min(1100px,92vw,max(800px, (100svh - 210px) * 16 / 9));margin:auto;padding:26px 0 32px}
+header,.brand,nav,nav a{display:flex;align-items:center}
+header{justify-content:space-between;margin-bottom:22px}
+a{color:inherit;text-decoration:none}
+.brand{font-size:22px;letter-spacing:-.8px;font-weight:450;gap:8px}
+.brand b{font-weight:650}
+svg{fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+nav{gap:26px;color:var(--dim);font-size:14px}
+nav a{gap:5px}
+nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+video{display:block;aspect-ratio:16/9;width:100%;height:auto;background:#fff;border-radius:17px;box-shadow:var(--shadow);outline:1px solid #87879529;outline-offset:-1px}
+section{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:30px}
+button{font:inherit;text-align:left;appearance:none;border:0;background:transparent;color:var(--dim);padding:12px 0 4px;display:grid;gap:4px;cursor:pointer;position:relative}
+button::before,button::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;border-radius:2px;background:var(--line)}
+button::after{background:var(--active);transform:scaleX(0);transform-origin:left;transition:transform .22s ease}
+button[aria-current],button:hover{color:var(--ink)}
+button[aria-current]::after,button:hover::after{transform:scaleX(1)}
+button[aria-current] span{font-weight:600}
+time{font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+a:focus-visible,button:focus-visible,video:focus-visible{outline:2px solid var(--active);outline-offset:4px}
+[hidden]{display:none!important}
+@media(prefers-color-scheme:dark){:root{--ink:#f6f6f7;--bg:#111113;--glow:#202023;--dim:#b7b7bd;--line:#414145;--active:#fff;--shadow:0 16px 38px #0004}}
+@media(max-width:720px){
+ body{align-content:start}
+ main{width:92vw;padding-top:22px}
+ header{margin:0 1px 20px}
+ .brand{font-size:18px;gap:6px;letter-spacing:-.65px}
+ .brand svg{width:21px}
+ nav{gap:16px;font-size:13px}
+ nav a svg{width:14px}
+ video{border-radius:10px}
+ section{display:block;margin-top:24px}
+ button{display:flex;width:100%;gap:18px;align-items:center;padding:16px 0}
+ button::before,button::after{height:1px}
+ time{font-size:13px}
+}
+@media(max-width:470px){nav a:last-child{display:none}}
+@media(max-height:480px) and (orientation:landscape){body{align-content:start}main{width:min(92vw,135vh);padding:10px 0}header{margin-bottom:10px}section{margin-top:16px}}
+@media(prefers-reduced-motion:reduce){button::after{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a class="brand" href="https://github.com/Em-perseon/zotero-verso">
+<svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 4.5q5-.5 9.5 2.5 4.5-3 9.5-2.5v14q-5-.5-9.5 2.5-4.5-3-9.5-2.5ZM12 7v14"/></svg>
+<span><b>Verso</b> for Zotero</span></a>
+<nav>
+<a href="https://github.com/Em-perseon/zotero-verso/releases/download/v0.2.4/Verso-Chapters.mp4"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg><span id="download">下载原片</span></a>
+<a href="https://github.com/Em-perseon/zotero-verso">GitHub<svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
+</nav>
+</header>
+<video controls playsinline preload="metadata" poster="cover.webp" width="1280" height="720" aria-label="Verso for Zotero · 50 秒演示" src="verso-50s.mp4"><a href="verso-50s.mp4">Verso MP4</a></video>
+<section aria-label="跳转到章节" hidden>
+<button type="button" data-start="2.64" data-en="Ask about a paper"><time>00:03</time><span>全文提问</span></button>
+<button type="button" data-start="12.12" data-en="Follow a reference"><time>00:12</time><span>回到原文</span></button>
+<button type="button" data-start="17.03" data-en="Ask about a passage"><time>00:17</time><span>划词追问</span></button>
+<button type="button" data-start="30.12" data-en="Switch papers"><time>00:30</time><span>切换论文</span></button>
+<button type="button" data-start="38.02" data-en="Revisit a chat"><time>00:38</time><span>找回对话</span></button>
+</section>
+</main>
+<script>
+const video = document.querySelector('video')
+const chapters = document.querySelector('section')
+const buttons = Array.from(chapters.querySelectorAll('button'))
+if (new URLSearchParams(location.search).get('lang') === 'en') {
+  document.documentElement.lang = 'en'
+  document.title = 'Verso for Zotero · 50-second walkthrough'
+  video.setAttribute('aria-label', document.title)
+  document.getElementById('download').textContent = 'Download 1080p'
+  chapters.setAttribute('aria-label', 'Jump to a chapter')
+  buttons.forEach(button => button.querySelector('span').textContent = button.dataset.en)
+}
+function current() {
+  const t = video.currentTime
+  buttons.forEach((button, i) => {
+    if (t >= Number(button.dataset.start) && t < (Number(buttons[i+1]?.dataset.start) || 46)) {
+      button.setAttribute('aria-current', 'step')
+    } else {
+      button.removeAttribute('aria-current')
+    }
+  })
+}
+buttons.forEach(button => button.addEventListener('click', () => {
+  video.currentTime = Number(button.dataset.start)
+  current()
+  video.play().catch(() => {})
+}))
+chapters.hidden = false
+video.addEventListener('timeupdate', current)
+video.addEventListener('seeked', current)
+video.addEventListener('error', () => {
+  chapters.hidden = true
+  video.insertAdjacentHTML('afterend','<p><a href="verso-50s.mp4">Verso · MP4 ↗</a></p>')
+})
+if (location.hash === '#play') {
+  video.play().catch(error => {
+    if (error.name === 'NotAllowedError') {
+      video.muted = true
+      video.play().catch(() => {})
+    }
+  })
+}
+</script>
+</body>
+</html>
