@@ -174,9 +174,14 @@ console.log("A and B keep separate reading notes");
 cmd("restart");
 read(`(Zotero.Reader.open(${b.attachmentID}), true)`);
 await expect(current + " === " + b.attachmentID + " && " + hasReply);
-if (read('document.querySelector("#zotero-context-pane").collapsed')) {
-  cmd("click", "browser.reader >>> .context-pane-toggle");
-  await expect('!document.querySelector("#zotero-context-pane").collapsed');
+// The chat can be restored before the PDF toolbar. Other restored tabs may
+// also have a browser.reader, so use the toolbar of the selected reader.
+const collapsed = 'document.querySelector("#zotero-context-pane").collapsed';
+const toggle = 'Zotero.Reader.getByTabID(Zotero_Tabs.selectedID)?._iframeWindow?.document.querySelector(".context-pane-toggle")';
+await expect(`!${collapsed} || ${toggle}?.getBoundingClientRect().width > 0`);
+if (read(collapsed)) {
+  read(`(${toggle}.click(), true)`);
+  await expect("!" + collapsed);
 }
 await expect('get(".vso-answer-more")?.getBoundingClientRect().width > 0');
 await openNote();
