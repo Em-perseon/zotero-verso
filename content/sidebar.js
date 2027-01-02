@@ -272,6 +272,7 @@
 
   function createUIIcon(doc, name) {
     const paths = {
+      crop: "M2 6V3a1 1 0 0 1 1-1h3m6 0h3a1 1 0 0 1 1 1v3m0 6v3a1 1 0 0 1-1 1h-3m-6 0H3a1 1 0 0 1-1-1v-3M5 9h8M9 5v8",
       panel: "M3 2.5h12a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 14V4A1.5 1.5 0 0 1 3 2.5Zm8 0v13",
       float: "M6 5V3h10v9h-2M2 7h10v8H2Z",
       sliders: "M2 5h3m4 0h7M2 13h7m4 0h3M9 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
@@ -993,6 +994,12 @@
       ? modules.Visualize.split(entry.text) : [{ kind: "text", text: entry.text || "" }];
   }
 
+  function messageText(entry, context) {
+    const text = messageParts(entry).map(part => part.kind === "text" ? part.text : part.title)
+      .filter(Boolean).join("\n\n");
+    return entry.role === "assistant" ? cleanFileCitations(text, context, { copy: true }) : text;
+  }
+
   function flushStreamingRender(view) {
     cancelStreamingFrame(view);
     if (!view?.streamingNode || view.destroyed) return;
@@ -1099,6 +1106,7 @@
       this.pendingResponseNode = null;
       this.editingMessage = null;
       this.images = [];
+      this.references = [];
       this.loadSerial = 0;
       this.initialized = false;
       this.initializing = false;
@@ -1511,6 +1519,10 @@
         this.imagePreviewDialog?.classList.toggle("vso-ax", enabled);
       });
       this.nativeChat = this.branch ? null : modules.NativeChat?.mount(this, { topbar, workspace, createUIIcon });
+      this.reading = modules.Reading?.mount(this, {
+        create, createUIIcon, resolveItemContext, maxImages: MAX_IMAGE_COUNT,
+        plainText: entry => messageText(entry, this.context),
+      });
 
       this.handlers = {
         permissionSettings: () => {
@@ -1629,7 +1641,7 @@
           }
           if (!contextPopover.hidden && contextPopover.contains(event.target)
             && ["ArrowDown", "ArrowUp", "Home", "End", "ArrowRight"].includes(event.key)) {
-            const rows = [imageOption, generateImageOption, modelTrigger, permissionsButton].filter(row => !row.disabled);
+            const rows = this.contextRows();
             const index = rows.indexOf(event.target);
             if (index < 0) return;
             event.preventDefault();
@@ -1823,6 +1835,10 @@
       focusTarget?.focus();
     }
 
+    contextRows() {
+      return Array.from(this.elements.contextPopover.children).filter(row => row.localName === "button" && !row.disabled);
+    }
+
     togglePopover(name) {
       const map = {
         threads: [this.elements.threadPopover, this.elements.threadButton],
@@ -1842,8 +1858,7 @@
         popover.style.maxHeight = `${Math.max(80, anchor.top - root.top - 12)}px`;
       }
       if (willOpen && name === "context") {
-        const first = [this.elements.imageOption, this.elements.modelTrigger, this.elements.permissionsButton]
-          .find(button => !button.disabled);
+        const [first] = this.contextRows();
         first?.focus();
       }
       if (willOpen && name === "model") {
@@ -2361,6 +2376,8 @@
     }
 
     beginContextTransition() {
+      this.reading?.reset();
+      this.references = [];
       this.nativeChat?.reset();
       this.closeImagePreview?.();
       this.hideCommandMenu?.();
@@ -2965,7 +2982,8 @@
       );
       const attachments = this.elements.attachments;
       attachments.replaceChildren();
-      attachments.hidden = !this.images.length && !showLiveSelection && !selections.length;
+      attachments.hidden = !this.images.length && !showLiveSelection && !selections.length && !this.references?.length;
+      if (this.references?.length) this.reading?.attachments(attachments);
 
       for (const image of this.images) {
         const chip = create(this.doc, "div", "vso-attachment-chip vso-image-attachment");
@@ -2989,7 +3007,10 @@
         remove.append(createUIIcon(this.doc, "close"));
         remove.type = "button";
         setL10n(remove, "zotero-verso-remove-image");
-        remove.addEventListener("click", () => this.removeImage(image.id));
+        remove.addEventListener("click", () => {
+          if (this.branch?.cropID && this.branch.cropID === image.id && !this.branch.threadID) this.branch.cancelCrop();
+          else this.removeImage(image.id);
+        });
         chip.append(preview, copy, remove);
         attachments.append(chip);
       }
@@ -3228,7 +3249,8 @@
         if (passage) {
           row.append(createUIIcon(this.doc, "chat"));
           copy.querySelector(".vso-row-title").textContent =
-            `p. ${passage.pageLabel || passage.pageNumber || "?"} · ${passage.text}`;
+            passage.source ? (this.manager.locale.startsWith("zh") ? "追问" : "Follow-up") + " · " + passage.text
+              : `p. ${passage.pageLabel || passage.pageNumber || "?"} · ${passage.region ? thread.label : passage.text}`;
         }
         row.append(copy);
         if (thread.id === this.threadID) {
@@ -3367,7 +3389,15 @@
       const contextEpoch = this.contextEpoch;
       const context = this.context;
       const switching = threadID !== this.threadID;
-      if (switching) this.closeImagePreview?.();
+      if (switching) {
+        if (!this.contextTransitioning && this.body && !this.branch) {
+          this.manager.saveRuntimeDraft?.(this);
+          this.elements.input.value = "";
+        }
+        this.closeImagePreview?.();
+        this.reading?.reset();
+        this.references = [];
+      }
       if (bind) this.threadRefreshSerial++;
       if (!preserveScroll) this.clearResponseScrollSpace();
       const preserveNextTurnSelection = Boolean(
@@ -3384,7 +3414,10 @@
       this.thread = previous;
       resetStreamingState(this);
       this.hidePendingResponse();
-      if (switching) this.renderEmpty("", "");
+      if (switching) {
+        this.renderEmpty("", "");
+        if (!this.branch) this.manager.restoreRuntimeDraft?.(this);
+      }
       const active = this.manager.runningTurns.get(threadID);
       this.activeTurnID = active?.turnID || "";
       this.setRunning(Boolean(active));
@@ -3981,7 +4014,13 @@
       const body = create(this.doc, "div", "vso-message-body");
       if (entry.role === "user" && entry.selections?.length) {
         const selections = create(this.doc, "div", "vso-message-selections");
+        let sourceIndex = 0;
         for (const selection of entry.selections) {
+          if (selection.source) {
+            const chip = this.reading?.chip(selection.source, ++sourceIndex, false);
+            if (chip) selections.append(chip);
+            continue;
+          }
           const quote = create(this.doc, "blockquote", "vso-message-selection");
           const page = selection.pageLabel || selection.pageNumber || "?";
           const label = createL10n(this.doc, "button", "vso-attachment-meta", "zotero-verso-selection-page",
@@ -3996,8 +4035,8 @@
       }
       if (entry.text) body.append(content);
       this.appendMessageImages(body, entry.images);
-      this.updateMessageActions(article, entry, { streaming, editMode });
       article.prepend(body);
+      this.updateMessageActions(article, entry, { streaming, editMode });
       transcript.append(article);
       return article;
     }
@@ -4019,9 +4058,7 @@
           copyButton.type = "button";
           copyButton.append(createUIIcon(this.doc, "copy"));
           copyButton.addEventListener("click", async () => {
-            const text = messageParts(entry).map(part => part.kind === "text" ? part.text : part.title)
-              .filter(Boolean).join("\n\n");
-            const copied = entry.role === "assistant" ? cleanFileCitations(text, this.context, { copy: true }) : text;
+            const copied = messageText(entry, this.context);
             if (!(await copyMessageText(this.doc, copied))) return;
             copyButton.replaceChildren(createUIIcon(this.doc, "check"));
             setL10n(copyButton, "zotero-verso-message-copied");
@@ -4032,6 +4069,12 @@
             }, 2000);
           });
           actions.append(copyButton);
+          if (entry.role === "assistant" && entry.turnID) {
+            this.reading?.citeLinks(article, entry);
+            modules.AnswerTools?.decorate(this, article, actions, entry, {
+              create, createUIIcon, plainText: row => messageText(row, this.context),
+            });
+          }
         }
         if (entry.role === "user" && entry.turnID) {
           const editButton = createL10n(this.doc, "button", "vso-message-action", "zotero-verso-edit-message", null);
@@ -4059,9 +4102,12 @@
         turnID: entry.turnID,
         text: String(entry.text || ""),
         images: Array.isArray(entry.images) ? entry.images : [],
-        selections: Protocol.mergeContextSelections(null, entry.selections),
+        selections: Protocol.mergeContextSelections(null, entry.selections).filter(row => !row.source),
         mode: mode === "revert" ? "revert" : "fork",
       };
+      this.references = (entry.selections || []).map(row => modules.Reading?.normalize(row.source))
+        .filter(ref => ref && (!this.branch?.selection.source ||
+          modules.Reading.key(ref) !== modules.Reading.key(this.branch.selection.source)));
       this.images = this.editingMessage.images.map((image, index) => ({
         ...image,
         id: global.crypto?.randomUUID?.() || `${Date.now()}-${index}`,
@@ -4088,6 +4134,7 @@
       this.elements.editBanner.hidden = true;
       this.elements.composer.classList.remove("vso-composer-editing");
       if (hadEdit) {
+        this.references = [];
         this.images = [];
         this.renderContextAttachment();
       }
@@ -4164,6 +4211,8 @@
     resetConversation({ clearBinding = false, focus = true, force = false } = {}) {
       if (!force && (this.creatingTask || this.manager.preparationFor?.(this))) return;
       this.closeImagePreview?.();
+      this.reading?.reset();
+      this.references = [];
       this.loadSerial++;
       this.threadRefreshSerial++;
       this.closePopovers();
@@ -4195,7 +4244,9 @@
 
     newTask() {
       if (this.branch) return;
+      if (this.threadID && this.body) this.manager.saveRuntimeDraft?.(this);
       this.resetConversation({ clearBinding: true, focus: true });
+      if (this.body) this.manager.restoreRuntimeDraft?.(this);
     }
 
     async createThreadForMessage(text, { epoch = this.contextEpoch, context = this.context } = {}) {
@@ -4257,6 +4308,7 @@
       const preparation = this.manager.beginPreparation(this);
       if (!preparation) return;
       const contextEpoch = this.contextEpoch;
+      const draftReferences = this.references || [];
       let clearedInput = false;
       let sendingThreadID = "";
       let runningTurn = null;
@@ -4271,8 +4323,15 @@
         const pinnedSelections = this.draftPinnedSelections();
         const liveSelection = this.branch ? null : this.manager.getLiveSelection(paperContext.attachmentID);
         const selections = this.branch
-          ? [this.branch.selection]
+          ? (this.branch.selection.source ? [] : [this.branch.selection])
           : Protocol.mergeContextSelections(liveSelection, pinnedSelections);
+        if (this.branch?.selection.region && !this.branch.threadID &&
+            !images.some(image => image.id === this.branch.cropID)) {
+          throw new Error(this.manager.locale?.startsWith("zh") ? "请重新框选 PDF。" : "Select the PDF region again.");
+        }
+        const sources = draftReferences.length || this.branch?.selection.source
+          ? await modules.Reading.sources(this, draftReferences) : null;
+        if (!this.isCurrentContext(contextEpoch, paperContext)) return;
         const edit = this.editingMessage;
         if (!edit && !this.threadID) await this.createThreadForMessage(
           text || images[0]?.name || "Image",
@@ -4305,6 +4364,7 @@
           sendingThreadID = threadID;
         }
         let additionalContext = Protocol.buildZoteroContext(paperContext, selections, { pdfEvidence });
+        if (sources) additionalContext = { ...additionalContext, ...sources.context };
         const contextViews = this.interactiveViews?.filter(view => typeof view.context === "function");
         if (contextViews?.length) {
           const interactive = await Promise.all(contextViews.slice(-4).map(view => view.context()));
@@ -4317,12 +4377,14 @@
         this.elements.input.value = "";
         this.hideCommandMenu?.();
         this.images = [];
+        this.references = [];
         clearedInput = true;
         this.resizeComposer();
         this.renderContextAttachment();
         this.updateComposerState();
         // The model still receives the passage on follow-ups, but display the quote only once.
-        const displayed = this.branch && this.thread?.turns?.length ? [] : selections;
+        const displayed = this.branch && this.thread?.turns?.length ? [] : [...selections];
+        if (sources) displayed.push(...sources.displayed);
         this.appendOptimisticUser(text, images, displayed);
         resetStreamingState(this);
         this.showPendingResponse();
@@ -4380,6 +4442,7 @@
         if (!this.elements.input.value) {
           this.elements.input.value = draft;
           this.images = draftImages;
+          this.references = draftReferences;
           this.resizeComposer();
           this.renderContextAttachment();
           this.updateComposerState();
@@ -4725,6 +4788,7 @@
 
     destroy() {
       if (this.destroyed) return;
+      this.reading?.destroy();
       this.nativeChat?.reset();
       cancelStreamingFrame(this);
       this.disposeInteractiveViews();
@@ -5066,7 +5130,7 @@
       }
     }
 
-    async openLinkedChat(key, threadID) {
+    async openLinkedChat(key, threadID, target = null) {
       // Switch to the owning paper before making a conversation active. This
       // keeps a follow-up from receiving the PDF that happened to be open.
       const [libraryID, itemKey] = key.split(":");
@@ -5074,25 +5138,43 @@
       if (!item || item.deleted) throw ClientTools.clientError(
         "zotero-verso-paper-unavailable", null, "The linked paper is no longer available in Zotero.",
       );
-      const context = await resolveItemContext(item, "reader");
+      const pdf = target?.attachmentID && await global.Zotero.Items.getAsync(target.attachmentID);
+      if (target?.attachmentID && (!pdf?.isPDFAttachment?.() || pdf.deleted || pdf.libraryID !== item.libraryID ||
+          (pdf.id !== item.id && pdf.parentItemID !== item.id))) {
+        throw new Error(this.locale.startsWith("zh") ? "原 PDF 已不可用。" : "The original PDF is unavailable.");
+      }
+      const context = await resolveItemContext(pdf || item, "reader");
       if (this.shuttingDown || this.reconfiguring || Protocol.paperContextKey(context) !== key ||
           this.paperChatOwners().get(threadID) !== key) return;
-      return this.openTurnNotification({ context, threadID });
+      return this.openTurnNotification({ context, threadID, target });
     }
 
     async openTurnNotification(run) {
       const passage = this.paperIndex?.get(run.threadID)?.selection;
-      if (passage) return this.openDiscussion(passage, run.threadID);
+      if (passage) {
+        const branch = await this.openDiscussion(passage, run.threadID);
+        if (run.target && branch) modules.Reading.reveal(branch, run.target);
+        return branch;
+      }
       this.setPaperThread(run.context, run.threadID);
+      let reader;
       if (run.context.attachmentID) {
-        const reader = await global.Zotero.Reader.open(run.context.attachmentID);
-        if (reader) await this.revealReaderPane(reader);
+        reader = await global.Zotero.Reader.open(run.context.attachmentID);
+        if (reader) {
+          this.discussions?.get(reader._iframe?.ownerDocument?.defaultView)?.close();
+          await this.revealReaderPane(reader);
+          if (run.target?.position) {
+            await reader._initPromise;
+            await reader.navigate({ position: run.target.position });
+          }
+        }
       }
       else if (run.context.itemID) {
         const win = global.Zotero.getMainWindow();
         win.focus();
         await win.ZoteroPane.selectItem(run.context.itemID);
       }
+      if (run.target) return this.focusSearchResult(run, reader);
       const key = Protocol.paperContextKey(run.context);
       for (const view of this.views.values()) {
         if (view.branch || Protocol.paperContextKey(view.context) !== key) continue;
@@ -5118,18 +5200,48 @@
       }
     }
 
+    async focusSearchResult({ context, threadID, target }, reader) {
+      const key = Protocol.paperContextKey(context);
+      const win = reader?._iframe?.ownerDocument?.defaultView;
+      const deadline = Date.now() + READER_PANE_RENDER_TIMEOUT;
+      do {
+        if (this.shuttingDown || this.reconfiguring || this.getPaperThread(key) !== threadID ||
+            (win && win.Zotero_Tabs?.selectedID !== reader.tabID)) return;
+        const view = Array.from(this.views.values()).find(v =>
+          !v.destroyed && !v.branch && !v.contextTransitioning && !v.initializing &&
+          Protocol.paperContextKey(v.context) === key &&
+          (context.attachmentID ? v.tabType === "reader" && v.context.attachmentID === context.attachmentID &&
+            (!win || v.doc.defaultView === win) : v.tabType !== "reader"));
+        if (view) {
+          if (view.threadID !== threadID && !await view.selectThread(threadID, { bind: false })) return;
+          if (view.destroyed || view.threadID !== threadID || (win && win.Zotero_Tabs?.selectedID !== reader.tabID)) return;
+          if (view.thread) {
+            const details = view.body.closest("item-details");
+            selectPanel(details, this.paneID, true);
+            details?.scrollToPane?.(this.paneID, "smooth");
+            return modules.Reading.reveal(view, target);
+          }
+        }
+        await new Promise(resolve => global.setTimeout(resolve, 60));
+      } while (Date.now() < deadline);
+      throw new Error(this.locale.startsWith("zh") ? "未能定位到这条消息，请重试。" : "Could not locate this message. Try again.");
+    }
+
     runtimeDraftKey(view) {
-      return JSON.stringify([view.item?.libraryID || 0, view.item?.id || view.item?.key || ""]);
+      return JSON.stringify([this.getPreference("codexHome") || "", view.item?.libraryID || 0,
+        view.item?.id || view.item?.key || "", view.threadID || ""]);
     }
 
     saveRuntimeDraft(view) {
+      if (view.editingMessage || view.contextTransitioning || !view.body) return;
       const key = this.runtimeDraftKey(view);
       let drafts = this.runtimeDrafts.get(view.body);
       const text = view.elements.input.value;
       const images = view.images.map(image => ({ ...image }));
-      if (!text && !images.length) return;
+      const references = view.references?.slice() || [];
+      if (!text && !images.length && !references.length) return;
       if (!drafts) this.runtimeDrafts.set(view.body, drafts = new Map());
-      drafts.set(key, { text, images });
+      drafts.set(key, { text, images, references });
     }
 
     restoreRuntimeDraft(view) {
@@ -5137,10 +5249,11 @@
       const drafts = this.runtimeDrafts.get(view.body);
       const key = this.runtimeDraftKey(view);
       const draft = drafts?.get(key);
-      if (!draft || view.elements.input.value || view.images.length) return;
+      if (!draft || view.elements.input.value || view.images.length || view.references?.length) return;
       drafts.delete(key);
       view.elements.input.value = draft.text;
       view.images = draft.images;
+      view.references = draft.references;
       view.resizeComposer();
       view.renderContextAttachment();
       view.updateComposerState();

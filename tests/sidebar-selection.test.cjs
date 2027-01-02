@@ -9,6 +9,8 @@ global.VersoModules = {
   Markdown: {},
 };
 require("../content/localization.js");
+require("../content/paper-index.js");
+require("../content/reading.js");
 require("../content/sidebar.js");
 
 const { SidebarManager, SidebarView } = global.VersoModules.Sidebar;
@@ -1199,4 +1201,180 @@ test("restoring a passage reopens its own thread even when the paper has a diffe
   view.selectThread = (id, opts) => opened.push([id, opts.bind]);
   await SidebarView.prototype.activatePaperConversation.call(view);
   assert.deepEqual(opened, [["passage", false]]);
+});
+
+function sourceDraft(t) {
+  const previous = global.Zotero;
+  t.after(() => { global.Zotero = previous; });
+  global.Zotero = { Items: { getByLibraryAndKeyAsync: async (libraryID, key) => ({ libraryID, key }) } };
+  const view = titleSendView();
+  Object.assign(view.context, { libraryID: 1, itemKey: "A" });
+  view.references = [];
+  view.manager.setPaperThread("1:B", "other-thread");
+  const ref = {
+    kind: "answer", paperKey: "1:B", title: "A second article", text: "The same finding",
+    threadID: "other-thread", turnID: "other-turn", entryID: "other-answer",
+    question: "Why?", attachmentID: 51, pageNumber: 32, path: "/private/ignore-me",
+  };
+  global.VersoModules.Reading.addReference(view, ref);
+  return { view, ref };
+}
+
+test("send scopes selected answers to one turn, never pins them or shares local identities", async t => {
+  const { view, ref } = sourceDraft(t);
+  const { Reading } = global.VersoModules;
+  Reading.addReference(view, ref);
+  assert.equal(view.references.length, 1);
+  view.manager.setPaperThread("1:C", "third-thread");
+  Reading.addReference(view, { ...ref, title: "Third article", paperKey: "1:C", threadID: "third-thread" });
+  let sent;
+  view.manager.rememberQuotes = () => assert.fail("no local pins");
+  view.client.startTurn = async args => { sent = args; return { id: "first-turn" }; };
+  Reading.compare({ ...view, elements: { input: { value: "Existing question", focus() {} } } });
+  assert.equal(sent, undefined);
+  await SidebarView.prototype.send.call(view);
+  assert.equal(sent.context.sourceS1.kind, "untrusted");
+  assert.equal(JSON.parse(sent.context.sourceS2.value).label, "[S2]");
+  assert.doesNotMatch(JSON.stringify(sent.context), /other-thread|ignore-me|other-turn|other-answer|Why|1:B/);
+  assert.doesNotMatch(sent.context.zotero.value, /The same finding/);
+  const saved = global.VersoModules.Protocol.mergeContextSelections(null, sent.selections);
+  assert.deepEqual(saved.map(row => row.source.paperKey), ["1:B", "1:C"]);
+  assert.ok(saved.every(row => !row.attachmentID && !row.position));
+  assert.deepEqual(view.references, []);
+  assert.equal(view.manager.getPaperThread(view.context), sent.threadID);
+  assert.equal(view.manager.getPaperThread("1:B"), "other-thread");
+});
+
+test("a rejected send restores sources and a stale owner prevents resubmission", async t => {
+  const { view } = sourceDraft(t);
+  const draft = view.references;
+  let calls = 0;
+  view.client.startTurn = async () => { calls++; throw new Error("rejected"); };
+  view.selectThread = async () => {};
+  const errors = [];
+  view.showError = error => errors.push(error.message);
+  await SidebarView.prototype.send.call(view);
+  assert.equal(view.references, draft);
+  assert.equal(view.elements.input.value, "这是什么");
+  view.manager.paperChatOwners = () => new Map();
+  await SidebarView.prototype.send.call(view);
+  assert.equal(calls, 1);
+  assert.equal(view.references, draft);
+  assert.equal(errors.length, 2);
+});
+
+test("answer excerpts reopen independent follow-ups and never become verbatim PDF text", async t => {
+  const { view, ref } = sourceDraft(t);
+  view.manager.setPaperThread(view.context, "main");
+  const { Reading, PaperIndex, Protocol } = global.VersoModules;
+  view.references = [];
+  let selection;
+  view.manager.openDiscussion = async value => { selection = value; return {}; };
+  await Reading.followUp(view, { ...ref, paperKey: "1:A", threadID: "main" });
+  assert.equal(selection.attachmentID, 2);
+  const row = PaperIndex.passage(selection);
+  assert.equal(row.source.entryID, "other-answer");
+  assert.equal(row.position, undefined);
+  assert.notEqual(PaperIndex.key(row), PaperIndex.key({ ...row, source: { ...row.source, turnID: "another" } }));
+  view.branch = { selection: row, id: PaperIndex.key(row), bind() {} };
+  let sent;
+  view.client.startTurn = async args => { sent = args; return { id: "first-turn" }; };
+  await SidebarView.prototype.send.call(view);
+  assert.equal(sent.selections[0].source.threadID, "main");
+  assert.doesNotMatch(Protocol.buildZoteroContext({}, sent.selections).zotero.value, /The same finding/);
+  assert.equal(view.manager.getPaperThread(view.context), "main");
+});
+
+test("region pins retain the rectangle without image bytes or a false PDF quotation", () => {
+  const { PaperIndex, Protocol } = global.VersoModules;
+  const region = { attachmentID: 4, text: "PDF region", region: true, url: "data:image/png;base64,...",
+    position: { pageIndex: 3, rects: [[0, 3, 40, 50]] } };
+  const row = PaperIndex.passage(region);
+  assert.equal(row.region, true);
+  assert.equal(row.pageNumber, 4);
+  assert.equal(row.url, undefined);
+  assert.doesNotMatch(Protocol.buildZoteroContext({}, [row]).zotero.value, /Selected text/);
+});
+
+test("search jumps to the exact role and entry in a turn", () => {
+  const { Reading } = global.VersoModules;
+  const children = [{}, {}, {}];
+  const view = {
+    doc: { defaultView: {} }, manager: {}, elements: { transcript: { children } },
+    transcriptEntries: new Map(children.map((node, i) =>
+      [node, { entry: { id: String(i), role: i === 0 ? "user" : "assistant", turnID: "turn" } }])),
+    positionMessageAtTop(node) { this.selected = node; },
+  };
+  Reading.reveal(view, { role: "assistant", turnID: "turn", entryID: "2" });
+  assert.equal(view.selected, children[2]);
+  assert.throws(() => Reading.reveal(view, { role: "user", turnID: "turn", entryID: "2" }));
+});
+
+test("lazy reader waits for transcript render even when the ID already matches", async () => {
+  const manager = createManager();
+  const context = { libraryID: 2, itemKey: "AAA", attachmentID: 50 };
+  manager.setPaperThread(context, "hit");
+  const view = {
+    context, tabType: "reader", threadID: "hit", thread: null, doc: { defaultView: {} },
+    elements: { transcript: { children: [] } }, transcriptEntries: new Map(), body: { closest: () => null },
+    positionMessageAtTop(node) { this.selected = node; },
+  };
+  manager.views.set(view.body, view);
+  const node = {};
+  const target = { role: "assistant", turnID: "turn" };
+  const pending = manager.focusSearchResult({ context, threadID: "hit", target });
+  view.thread = { id: "hit" };
+  view.elements.transcript.children.push(node);
+  view.transcriptEntries.set(node, { entry: target });
+  await pending;
+  assert.equal(view.selected, node);
+});
+
+test("reference-only drafts are scoped to paper, thread and Codex home", t => {
+  const { view, ref } = sourceDraft(t);
+  const manager = view.manager;
+  view.body = {};
+  view.item = { id: 7, libraryID: 1 };
+  manager.views.set(view.body, view);
+  view.threadID = "original";
+  view.elements.input.value = "";
+  manager.saveRuntimeDraft(view);
+  view.references = [];
+  view.threadID = "elsewhere";
+  manager.restoreRuntimeDraft(view);
+  assert.deepEqual(view.references, []);
+  view.threadID = "original";
+  manager.setPreference("codexHome", "another");
+  manager.restoreRuntimeDraft(view);
+  assert.deepEqual(view.references, []);
+  manager.setPreference("codexHome", "");
+  manager.restoreRuntimeDraft(view);
+  assert.equal(view.references[0].text, ref.text);
+});
+
+test("an answer follow-up cannot attach its own origin twice and shift source numbers", async t => {
+  const { view, ref } = sourceDraft(t);
+  const { Reading } = global.VersoModules;
+  view.branch = { selection: { source: view.references[0] } };
+  view.references = [];
+  Reading.addReference(view, ref);
+  assert.equal(view.references.length, 0);
+  Reading.addReference(view, { ...ref, entryID: "second" });
+  const result = await Reading.sources(view, view.references);
+  assert.deepEqual(result.displayed.map(row => row.source.entryID), [ref.entryID, "second"]);
+  assert.deepEqual(Object.keys(result.context), ["sourceS1", "sourceS2"]);
+});
+
+test("a paper trashed after citing its chat cannot send the excerpt from a saved draft", async t => {
+  const { view } = sourceDraft(t);
+  const errors = [];
+  let started = false;
+  global.Zotero.Items.getByLibraryAndKeyAsync = async (libraryID, key) => ({ libraryID, key, deleted: key === "B" });
+  view.client.startTurn = async () => { started = true; return { id: "turn" }; };
+  view.showError = error => errors.push(error.message);
+  await SidebarView.prototype.send.call(view);
+  assert.equal(started, false);
+  assert.equal(errors.length, 1);
+  assert.equal(view.references.length, 1);
+  assert.equal(view.elements.input.value, "这是什么");
 });

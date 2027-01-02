@@ -1,0 +1,99 @@
+.vso-shell .vso-lookup {
+  inset-inline: 10px;
+  top: 45px;
+  display: flex;
+  flex-direction: column;
+  max-height: min(520px, calc(100% - 62px));
+  padding: 9px;
+  gap: 8px;
+}
+
+.vso-shell .vso-lookup[data-mode="cite"] {
+  top: auto;
+  bottom: 72px;
+  max-height: min(460px, calc(100% - 86px));
+}
+
+.vso-lookup-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vso-lookup-scopes {
+  display: flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--vso-control);
+}
+
+.vso-shell .vso-lookup-scope,
+.vso-shell .vso-lookup-more {
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 7px;
+  color: var(--vso-muted);
+  font-size: calc(12 * var(--vso-font-unit));
+}
+
+.vso-shell .vso-lookup-scope[aria-pressed="true"] {
+  font-weight: 550;
+  color: var(--vso-fg);
+  background: var(--vso-card);
+  box-shadow: 0 1px 3px #0002, 0 0 0 .5px #0000000d;
+}
+
+.vso-lookup-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.vso-shell .vso-lookup-hit {
+  display: block;
+  width: 100%;
+  padding: 8px 9px;
+  border-radius: 9px;
+  text-align: start;
+}
+
+.vso-shell .vso-lookup-hit[aria-selected="true"],
+.vso-shell .vso-lookup-more:hover {
+  background: var(--vso-control);
+}
+
+.vso-lookup-meta,
+.vso-lookup-status {
+  color: var(--vso-muted);
+  font-size: calc(11.5 * var(--vso-font-unit));
+}
+
+.vso-lookup-status {
+  padding: 5px 0 9px;
+  text-align: center;
+}
+
+.vso-lookup-meta {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vso-lookup-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 2px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (forced-colors: active) {
+  .vso-shell .vso-lookup :is([aria-selected="true"], [aria-pressed="true"]) {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}

@@ -62,7 +62,7 @@
       }
       const frame = bounds || reader._iframe.getBoundingClientRect();
       const pos = geometry.locate(branch.selection);
-      const started = view.threadID || branch.threadID;
+      const started = view.threadID || branch.threadID || view.elements.root.querySelector(".vso-lookup:not([hidden])");
       const width = Math.max(0, Math.min(started ? 410 : 356, frame.right - frame.left - 24));
       const quote = host.querySelector(".vso-branch-quote");
       const composer = view.elements.composer;
@@ -107,7 +107,7 @@
       for (const slot of slots.values()) {
         const { branch, view } = slot;
         if (branch.selection.attachmentID === context.attachmentID &&
-            (active === slot || view.elements.input.value || view.images.length)) {
+            (active === slot || view.elements.input.value || view.images.length || view.references?.length)) {
           entries.set(modules.PaperIndex.key(branch.selection), branch);
         }
       }
@@ -120,7 +120,7 @@
         pin.hidden = mark.hidden = true;
         if (!threadID) pin.dataset.draft = "true";
         if (!turnID && selection === active?.branch.selection) pin.setAttribute("aria-current", "true");
-        const label = turnID ? (zh ? "主对话" : "Main chat") :
+        const label = selection.region ? (zh ? "截图" : "Region") : turnID ? (zh ? "主对话" : "Main chat") :
           threadID ? (zh ? "选段讨论" : "Passage discussion") : (zh ? "未发送" : "Draft");
         pin.title = label + " · " + selection.text.slice(0, 120);
         pin.setAttribute("aria-label", pin.title);
@@ -142,6 +142,7 @@
     function close() {
       if (!active) return;
       active.view.closePopovers();
+      active.view.reading?.reset();
       active.view.closeImagePreview?.();
       active.host.hidden = true;
       active = null;
@@ -209,21 +210,34 @@
           manager.paperIndex.record(paper, nextID, selection);
           if (!disposed) updatePins();
         },
-        locate: () => view.openPdfReference({ ...selection, quote: selection.text }, selection.attachmentID),
+        locate: () => selection.source
+          ? view.openReference(selection.source).catch(error => view.showError(error))
+          : view.openPdfReference({ ...selection, quote: selection.text }, selection.attachmentID),
       };
       const view = new SidebarView(manager, { doc, body: host, item: itemFor(source), tabType: "reader", branch });
       manager.views.set(host, view);
       const { topbar, input } = view.elements;
-      setL10n(input, "zotero-verso-branch-input");
+      setL10n(input, selection.region ? "zotero-verso-region-input"
+        : selection.source ? "zotero-verso-follow-up-input" : "zotero-verso-branch-input");
       const title = create(doc, "button", "vso-branch-title");
       const page = selection.pageLabel || selection.pageNumber;
-      title.textContent = page ? (zh ? "第 " + page + " 页 · 选段" : "Page " + page + " · Passage") : (zh ? "选段" : "Passage");
+      const type = selection.region ? (zh ? "截图" : "Region") : (zh ? "选段" : "Passage");
+      title.textContent = selection.source ? (zh ? "追问回答" : "Follow-up")
+        : page ? (zh ? "第 " + page + " 页 · " : "Page " + page + " · ") + type : type;
       title.title = selection.text;
       title.addEventListener("click", branch.locate);
       const dock = create(doc, "button", "vso-icon-button vso-branch-dock");
       const dismiss = create(doc, "button", "vso-icon-button vso-branch-close");
       const slot = { host, view, branch, dock, dismiss, tabID: source.tabID };
       topbar.replaceChildren(title, dock, dismiss);
+      branch.layout = layout;
+      branch.cancelCrop = () => {
+        if (active !== slot || !selection.region || branch.threadID || manager.preparationFor(view)) return;
+        const hasDraft = input.value.trim() || view.references.length || view.images.length > 1;
+        if (hasDraft && !win.confirm(zh ? "放弃这张截图和未发送的问题？" : "Discard this crop and its unsent question?")) return;
+        discard(slot);
+        updatePins();
+      };
       let drag;
       topbar.addEventListener("pointerdown", event => {
         if (event.button || host.dataset.mode !== "float" || event.target.closest("button")) return;
@@ -296,18 +310,19 @@
       updatePins();
       await dockInReader(slot);
       if (active !== slot) return;
-      if (threadID && !geometry.locate(selection)) void slot.branch.locate();
+      if (threadID && !selection.source && !geometry.locate(selection)) void slot.branch.locate();
       // Keep unsent drafts and running turns, release older idle transcript DOMs.
       for (const other of slots.values()) {
         if (slots.size <= 6) break;
         const v = other.view;
-        if (other !== slot && !v.running && !manager.preparationFor(v) && !v.elements.input.value && !v.images.length) discard(other);
+        if (other !== slot && !v.running && !manager.preparationFor(v) && !v.elements.input.value && !v.images.length && !v.references?.length) discard(other);
       }
       await slot.view.initialize();
       if (active === slot) {
         slot.view.resizeComposer();
         layout();
         slot.view.elements.input.focus({ preventScroll: true });
+        return slot.view;
       }
     }
 

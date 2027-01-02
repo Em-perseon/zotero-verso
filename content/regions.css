@@ -1,0 +1,33 @@
+.vso-region-cover {
+  position: fixed;
+  z-index: 150;
+  display: block;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.vso-region-cover .vso-region-hint {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  padding: 6px 12px;
+  border-radius: 14px;
+  color: white;
+  background: rgb(28 28 30 / 88%);
+  font: 12px/1.4 system-ui, sans-serif;
+  pointer-events: none;
+}
+.vso-region-cover .vso-region-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid white;
+  outline: 1px solid rgb(0 0 0 / 65%);
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 25%);
+  pointer-events: none;
+}
+.vso-region-cover [hidden] { display: none !important; }

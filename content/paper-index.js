@@ -20,6 +20,11 @@
       attachmentID, text, pageLabel: String(value.pageLabel || ""),
       pageNumber: Number.isSafeInteger(value.pageNumber) && value.pageNumber > 0 ? value.pageNumber : null,
     };
+    if (value.source) {
+      const source = modules.Reading?.normalize(value.source);
+      return source?.kind === "answer" ? { ...row, text: source.text, source } : null;
+    }
+    if (value.region) row.region = true;
     if (Number.isSafeInteger(pageIndex) && pageIndex >= 0 && rects.length) {
       row.pageNumber = pageIndex + 1;
       row.position = { pageIndex, rects };
@@ -31,6 +36,7 @@
 
   function key(selection) {
     const s = passage(selection);
+    if (s?.source) return JSON.stringify([s.attachmentID, modules.Reading.key(s.source)]);
     return s ? JSON.stringify([s.attachmentID, s.pageNumber || s.pageLabel, s.position, s.text]) : "";
   }
 
@@ -38,6 +44,7 @@
   function quotes(values) {
     const result = [];
     for (const row of Array.isArray(values) ? values : []) {
+      if (row?.selection?.source) continue;
       const selection = passage(row?.selection);
       if (typeof row?.turnID === "string" && row.turnID && selection?.position) {
         result.push({ turnID: row.turnID, selection });
@@ -150,5 +157,5 @@
     };
   }
 
-  modules.PaperIndex = { create, key };
+  modules.PaperIndex = { create, key, passage };
 })(typeof globalThis !== "undefined" ? globalThis : this);

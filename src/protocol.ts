@@ -621,7 +621,8 @@ interface ProtocolModule {
         ? Number(row.pageNumber)
         : null;
       const page = pageLabel || pageNumber || "";
-      const key = `${page}\u0000${text.replace(/\s+/gu, " ")}`;
+      const key = row.source ? JSON.stringify(row.source)
+        : `${page}\u0000${text.replace(/\s+/gu, " ")}`;
       if (seen.has(key)) continue;
       seen.add(key);
       merged.push({ ...row, text, pageLabel, pageNumber });
@@ -824,11 +825,13 @@ interface ProtocolModule {
       if (pdfEvidence) lines.push(pdfEvidence);
     }
     for (const selection of selections) {
+      if (selection.source) continue;
       const physicalPage = Number(selection.pageNumber);
       const page = Number.isInteger(physicalPage) && physicalPage > 0
         ? `physical PDF page ${physicalPage}${selection.pageLabel ? `; printed label ${selection.pageLabel}` : ""}`
         : `printed page label ${selection.pageLabel || "?"}; physical PDF page unknown`;
-      lines.push(`Selected text (${page}):\n${selection.text}`);
+      if (selection.region) lines.push(`PDF region (${page}). The crop is an image, not quoted text.`);
+      else lines.push(`Selected text (${page}):\n${selection.text}`);
     }
     return {
       zotero: {
