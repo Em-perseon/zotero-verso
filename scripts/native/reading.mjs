@@ -153,11 +153,14 @@ assert.equal(read(`(() => {
 await expect('!get(".vso-lookup").hidden && get(".vso-lookup").dataset.mode === "cite"');
 click('.vso-lookup-scope[data-scope="all"]');
 cmd("fill", prefix + ".vso-lookup-query", "Verification reply");
-await expect('get(\'.vso-lookup-hit[data-kind="answer"]\')');
-click('.vso-lookup-hit[data-kind="answer"]');
-await expect('get(".vso-source-text")?.textContent.includes("Verification reply") && get(".vso-input").value === "比较"');
+await expect('get(\'.vso-lookup-pair [data-kind="answer"][aria-selected="true"] mark\')?.textContent === "Verification reply"');
+assert.ok(read('get(\'.vso-lookup-pair [data-kind="question"] .vso-lookup-body\')?.textContent.includes("第二篇文献的研究方法")'));
+snap("paired-citation");
+cmd("key", prefix + ".vso-lookup-query", "Enter");
+await expect('get(".vso-composer .vso-source-text")?.textContent.includes("Verification reply") && get(".vso-input").value === "比较"');
+assert.equal(read('get(".vso-composer .vso-source-text").textContent.includes("第二篇文献的研究方法")'), false);
 assert.equal(read(current), a.attachmentID);
-click(".vso-source .vso-attachment-remove");
+click(".vso-composer .vso-source .vso-attachment-remove");
 read('get(".vso-input").dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, metaKey: true, key: "k" }))');
 await expect('!get(".vso-lookup").hidden && get(".vso-lookup").dataset.mode === "search"');
 cmd("key", prefix + ".vso-lookup-query", "Escape");

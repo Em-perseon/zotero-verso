@@ -164,13 +164,16 @@
         : ref.title === ref.text ? tr(view, "仅标题", "Title only") : tr(view, "标题和摘要", "Title & abstract");
       const label = "[S" + index + "] " + type + (page ? " · p. " + page : "") +
         (ref.kind === "paper" ? "" : " · " + ref.title);
-      link.title = label + "\n" + ref.text;
-      link.append(make("span", "vso-source-label", label), make("span", "vso-source-text", ref.text));
+      const summary = ["question", "answer"].includes(ref.kind) ? modules.Lookup.preview(ref.text) : ref.text;
+      const body = make("span", "vso-source-text", summary);
+      link.title = label + "\n" + summary;
+      link.append(make("span", "vso-source-label", label), body);
       if (draft) {
         link.setAttribute("aria-expanded", "false");
         link.addEventListener("click", () => {
           const expanded = link.getAttribute("aria-expanded") === "true";
           link.setAttribute("aria-expanded", String(!expanded));
+          body.textContent = expanded ? summary : ref.text;
         });
       }
       else link.addEventListener("click", () => open(ref));

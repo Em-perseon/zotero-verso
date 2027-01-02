@@ -1,66 +1,261 @@
 .vso-shell .vso-lookup {
-  inset-inline: 10px;
+  inset-inline-start: max(8px, var(--vso-inset) - 8px);
+  inline-size: min(600px, 100% - 2 * max(8px, var(--vso-inset) - 8px));
   top: 45px;
   display: flex;
   flex-direction: column;
-  max-height: min(520px, calc(100% - 62px));
-  padding: 9px;
-  gap: 8px;
+  max-height: min(520px, 100% - 62px);
+  padding: 0 0 7px;
+  background: var(--vso-card);
 }
 
 .vso-shell .vso-lookup[data-mode="cite"] {
   top: auto;
   bottom: 72px;
-  max-height: min(460px, calc(100% - 86px));
+  /* Keep the search field still while results are filtered or a paper is folded. */
+  height: 430px;
+  max-height: calc(100% - 86px);
 }
 
 .vso-lookup-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  padding: 6px 9px 0 16px;
+  gap: 1px 6px;
+  border-bottom: 1px solid var(--vso-border);
+  color: var(--vso-muted);
+}
+
+.vso-lookup .vso-search-box {
+  height: 32px;
+  gap: 9px;
+  padding: 0;
+  background: transparent;
+  outline: none;
+}
+
+.vso-lookup .vso-search-box:focus-within {
+  color: var(--vso-fg);
+}
+
+.vso-shell .vso-lookup-query {
+  font-size: calc(14 * var(--vso-font-unit));
+  color: var(--vso-fg);
+}
+
+.vso-lookup-query::placeholder {
+  color: var(--vso-muted);
 }
 
 .vso-lookup-scopes {
   display: flex;
-  padding: 2px;
-  border-radius: 9px;
-  background: var(--vso-control);
+  grid-area: 2 / 1 / 3 / -1;
+  gap: 19px;
 }
 
 .vso-shell .vso-lookup-scope,
 .vso-shell .vso-lookup-more {
-  flex: 1;
   min-width: 0;
-  padding: 4px;
-  border-radius: 7px;
+  padding: 6px 1px 8px;
   color: var(--vso-muted);
   font-size: calc(12 * var(--vso-font-unit));
 }
 
+.vso-shell .vso-lookup-scope {
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
 .vso-shell .vso-lookup-scope[aria-pressed="true"] {
-  font-weight: 550;
   color: var(--vso-fg);
-  background: var(--vso-card);
-  box-shadow: 0 1px 3px #0002, 0 0 0 .5px #0000000d;
+  border-color: currentColor;
+  font-weight: 550;
+}
+
+.vso-shell :is(.vso-lookup-scope, .vso-lookup-more):hover {
+  color: var(--vso-fg);
+}
+
+@container (min-width: 450px) {
+  .vso-lookup[data-mode="cite"] .vso-lookup-bar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    padding-block: 8px;
+  }
+
+  .vso-lookup[data-mode="cite"] .vso-lookup-scopes {
+    grid-area: auto;
+    gap: 0;
+  }
+
+  .vso-lookup[data-mode="cite"] .vso-lookup-scope {
+    border: 0;
+    border-radius: 7px;
+    padding: 5px 9px;
+    margin: 0;
+  }
+
+  .vso-lookup[data-mode="cite"] .vso-lookup-scope[aria-pressed="true"] {
+    background: var(--vso-soft);
+  }
 }
 
 .vso-lookup-list {
   min-height: 0;
   overflow-y: auto;
+  padding-inline: 7px;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding-top: calc(20 * var(--vso-font-unit) + 13px);
+}
+
+.vso-lookup-list:not(:empty) {
+  padding-block: 5px 2px;
+}
+
+.vso-lookup-group + .vso-lookup-group {
+  margin-top: 8px;
+  border-top: 1px solid var(--vso-border);
+  padding-top: 4px;
+}
+
+.vso-shell .vso-lookup-heading {
+  position: sticky;
+  top: 0;
+  background: var(--vso-card);
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 10px 6px;
+  color: var(--vso-muted);
+  font-size: calc(12 * var(--vso-font-unit));
+  font-weight: 500;
+}
+
+.vso-lookup-heading .vso-ui-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.vso-shell button.vso-lookup-heading:hover {
+  color: var(--vso-fg);
+}
+
+.vso-lookup-heading .vso-ui-icon:last-child {
+  margin-inline-start: auto;
+}
+
+.vso-lookup-heading[aria-expanded="false"] .vso-ui-icon:last-child {
+  transform: rotate(-90deg);
+}
+
+.vso-lookup-title,
+.vso-lookup-meta,
+.vso-lookup-body {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vso-lookup-current,
+.vso-lookup-page {
+  flex: none;
+  color: var(--vso-muted);
+  font-size: calc(11 * var(--vso-font-unit));
+  font-weight: 400;
 }
 
 .vso-shell .vso-lookup-hit {
-  display: block;
+  display: flex;
   width: 100%;
-  padding: 8px 9px;
-  border-radius: 9px;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
   text-align: start;
+  font-size: calc(13 * var(--vso-font-unit));
+  line-height: 1.5;
 }
 
-.vso-shell .vso-lookup-hit[aria-selected="true"],
-.vso-shell .vso-lookup-more:hover {
-  background: var(--vso-control);
+.vso-shell .vso-lookup-hit[data-new-turn] {
+  margin-top: 8px;
+}
+
+.vso-lookup-hit > .vso-ui-icon {
+  margin-inline-start: auto;
+  width: 14px;
+  height: 14px;
+  visibility: hidden;
+  color: var(--vso-muted);
+}
+
+.vso-lookup-hit[aria-selected="true"] > .vso-ui-icon {
+  visibility: visible;
+}
+
+.vso-lookup-list > .vso-lookup-hit[aria-selected="true"],
+.vso-lookup-group > .vso-lookup-hit[aria-selected="true"],
+.vso-lookup-pair:has([aria-selected="true"]) {
+  background: var(--vso-soft);
+}
+
+.vso-lookup-pair {
+  border-radius: 10px;
+}
+
+.vso-lookup-pair + .vso-lookup-pair {
+  margin-top: 2px;
+}
+
+.vso-lookup-pair .vso-lookup-hit {
+  padding-block: 2px;
+  line-height: calc(20 * var(--vso-font-unit));
+}
+
+.vso-lookup-pair .vso-lookup-hit:first-child {
+  padding-top: 8px;
+}
+
+.vso-lookup-pair .vso-lookup-hit:last-child {
+  padding-bottom: 8px;
+}
+
+.vso-lookup-pair .vso-lookup-body {
+  flex: 1;
+  font-size: calc(12.5 * var(--vso-font-unit));
+}
+
+.vso-lookup-pair [data-kind="question"] .vso-lookup-body {
+  font-size: calc(13.5 * var(--vso-font-unit));
+}
+
+.vso-lookup-hint {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: calc(11 * var(--vso-font-unit));
+  color: var(--vso-muted);
+}
+
+.vso-lookup-hint .vso-ui-icon {
+  width: 12px;
+  height: 12px;
+}
+
+[aria-selected="true"] .vso-lookup-hint {
+  display: flex;
 }
 
 .vso-lookup-meta,
@@ -70,29 +265,78 @@
 }
 
 .vso-lookup-status {
-  padding: 5px 0 9px;
+  padding: 18px 8px 12px;
   text-align: center;
 }
 
-.vso-lookup-meta {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.vso-lookup-group .vso-lookup-meta {
+  flex: 0 0 16px;
+  text-align: center;
 }
 
-.vso-lookup-body {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  margin-top: 2px;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  white-space: normal;
+.vso-lookup-hit:is([data-kind="question"], [data-kind="paper"]) .vso-lookup-body {
+  font-weight: 550;
 }
 
-@media (forced-colors: active) {
-  .vso-shell .vso-lookup :is([aria-selected="true"], [aria-pressed="true"]) {
+.vso-lookup-group .vso-lookup-hit:not([data-kind="question"], [aria-selected="true"]) .vso-lookup-body {
+  color: var(--vso-muted);
+}
+
+.vso-shell .vso-lookup-list > .vso-lookup-hit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  padding-block: 8px;
+}
+
+.vso-lookup-list > .vso-lookup-hit > .vso-ui-icon {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+.vso-lookup-hit[data-kind="paper"] .vso-lookup-body {
+  grid-area: 1 / 1;
+}
+
+@container (width < 450px) {
+  .vso-lookup-group [data-kind="question"] {
+    align-items: baseline;
+  }
+
+  .vso-lookup-list > .vso-lookup-hit .vso-lookup-body,
+  .vso-lookup-group > .vso-lookup-hit .vso-lookup-body,
+  .vso-lookup-pair [data-kind="question"] .vso-lookup-body {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep wrapped questions still as the pointer moves between the two lines. */
+  [data-kind="question"]:not([aria-selected="true"]) .vso-lookup-hint {
+    display: flex;
+    visibility: hidden;
+  }
+
+  .vso-lookup-hint .vso-ui-icon {
+    display: none;
+  }
+}
+
+.vso-lookup-list mark {
+  background: color-mix(in srgb, var(--vso-fg) 12%, transparent);
+  color: var(--vso-fg);
+  font-weight: 600;
+  border-radius: 3px;
+}
+
+.vso-shell .vso-lookup button:focus-visible {
+  outline: 1px solid var(--vso-muted);
+  outline-offset: -1px;
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  .vso-shell .vso-lookup :is([aria-selected="true"], [aria-pressed="true"], .vso-search-box:focus-within) {
     outline: 1px solid Highlight;
     outline-offset: -1px;
   }
