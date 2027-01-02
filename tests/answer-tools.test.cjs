@@ -56,8 +56,10 @@ const passage = {
 };
 const plainText = entry => entry.text.replace("file:///PRIVATE", "Figure");
 
-function fixture(selections = [passage], libraryID = 1) {
-  const errors = [], follows = [], notes = [], writes = [];
+function fixture(selections = [passage], libraryID = 1, shared = {}) {
+  const prefs = shared.prefs ||= new Map();
+  const notes = shared.notes ||= [];
+  const errors = [], follows = [], writes = [];
   const parent = {
     id: 7, libraryID, key: "ARTICLE8", isRegularItem: () => true, isEditable: () => true,
   };
@@ -70,11 +72,32 @@ function fixture(selections = [passage], libraryID = 1) {
     setTimeout: fn => fn(),
     Zotero: {
       Libraries: { userLibraryID: 1, get: id => ({ name: "My library", groupID: id === 2 ? 91 : undefined }) },
-      Items: { get: id => [parent, pdf].find(item => item.id === id) },
+      Notes: { _editorInstances: [] },
+      DB: {
+        executeTransaction(write, options) {
+          const result = (shared.pending || Promise.resolve()).then(write).then(() => options?.onCommit?.());
+          shared.pending = result.catch(() => {});
+          return result;
+        },
+      },
+      Items: {
+        get: id => [parent, pdf, ...notes].find(item => item.id === id),
+        getByLibraryAndKey: (library, key) => notes.find(n => n.libraryID === library && n.key === key),
+        loadDataTypes: async () => {},
+      },
       Item: class {
         constructor(type) { assert.equal(type, "note"); }
         setNote(html) { this.html = html; }
-        async saveTx() { notes.push(this); }
+        get parentItemID() { return this.parentID; }
+        isNote() { return true; }
+        isEditable() { return true; }
+        getNote() { return this.html; }
+        async save() {
+          if (this.id) return;
+          this.id = 100 + notes.length;
+          this.key = "NOTE0" + this.id;
+          notes.push(this);
+        }
       },
     },
   };
@@ -97,7 +120,8 @@ function fixture(selections = [passage], libraryID = 1) {
     ],
   };
   const view = {
-    doc, manager: { locale: "en" }, elements: { root, transcript }, threadID: "thread-1", thread: { turns: [turn] },
+    doc, manager: { locale: "en", getPreference: key => prefs.get(key), setPreference: (key, value) => prefs.set(key, value) },
+    elements: { root, transcript }, threadID: shared.threadID || "thread-1", thread: { turns: [turn] },
     context: { itemID: 7, itemKey: "ARTICLE8", libraryID, title: "A/B", attachmentID: 19, pdfPath: "/PRIVATE" },
     contextEpoch: 1, showError: e => errors.push(e), followUp: async ref => follows.push(ref),
   };
@@ -117,7 +141,7 @@ function fixture(selections = [passage], libraryID = 1) {
     find("answer-more").click();
     find("answer-actions").children[1].click();
   };
-  return { tools, parent, pdf, view, find, select, note, errors, follows, notes, writes, picker, context };
+  return { tools, parent, pdf, view, find, select, note, prefs, errors, follows, notes, writes, picker, context };
 }
 
 test("a selection in one answer offers follow-up without changing the original turn", async () => {
@@ -173,6 +197,160 @@ test("note confirmation preserves the source, separates edits and escapes all HT
   assert.match(html, /AI response.*&lt;img.*<br>Two\..*My thoughts.*&lt;script&gt;mine/);
   assert.doesNotMatch(html, /<img|<script|PRIVATE/);
   assert.equal(f.find("note-dialog"), null);
+});
+
+test("a paper keeps one reading note across sessions, chats and renames, including last-minute edits", async () => {
+  const shared = {};
+  const f = fixture([passage], 1, shared);
+  f.note();
+  await f.find("note-save").click();
+  const [note] = f.notes;
+  assert.match(note.html, /^<h1>Reading notes · A\/B<\/h1><h2>01\s/);
+  note.setNote(note.html.replace("Reading notes · A/B", "Renamed by reader"));
+  const other = fixture([], 1, { ...shared, threadID: "thread-2" });
+  other.view.context.attachmentID = 51;
+  other.note();
+  const rich = '<div data-citation-items="%5B%5D" data-schema-version="10">' + note.html +
+    '<p><strong>My changes</strong><img data-attachment-key="MYIMAGE1"></p>';
+  other.context.Zotero.Notes._editorInstances.push({ _item: note, saveSync: () => note.setNote(rich + "</div>") });
+  other.find("note-answer").value = "Second explanation";
+  await other.find("note-save").click();
+  assert.equal(f.notes.length, 1);
+  assert.ok(note.html.startsWith(rich + "<hr><h2>02"));
+  assert.match(note.html, /Second explanation<\/p><\/div>$/);
+});
+
+test("deleting an earlier section and formatting the last title keeps numbering distinct", async () => {
+  const f = fixture();
+  f.note();
+  await f.find("note-save").click();
+  f.notes[0].setNote("<h1>My title</h1><h2><strong>02　Revised</strong></h2>");
+  f.note();
+  await f.find("note-save").click();
+  assert.match(f.notes[0].html, /Revised.*<hr><h2>03/);
+});
+
+test("only a confirmed, nonempty first save creates a note and binding", async () => {
+  const f = fixture();
+  let constructions = 0;
+  f.context.Zotero.Item = class extends f.context.Zotero.Item {
+    constructor(type) { super(type); constructions++; }
+  };
+  f.note();
+  assert.equal(f.find("note-target"), null);
+  f.find("note-cancel").click();
+  f.note();
+  f.find("note-answer").value = "   ";
+  f.find("note-answer").dispatch("input");
+  await f.find("note-save").click();
+  assert.equal(f.find("note-save").disabled, true);
+  assert.equal(constructions, 0);
+  assert.equal(f.notes.length, 0);
+  assert.equal(f.prefs.size, 0);
+  f.find("note-answer").value = "First answer";
+  f.find("note-answer").dispatch("input");
+  await f.find("note-save").click();
+  assert.equal(constructions, 1);
+  assert.equal(f.prefs.size, 1);
+  assert.match(f.notes[0].html, /First answer/);
+  f.note();
+  f.find("note-cancel").click();
+  assert.equal(constructions, 1);
+  assert.doesNotMatch(f.notes[0].html, /<hr>/);
+});
+
+test("a same-title note is not adopted, and libraries with matching paper keys stay separate", async () => {
+  const shared = {};
+  const f = fixture([], 1, shared);
+  const own = new f.context.Zotero.Item("note");
+  own.parentID = 7;
+  own.libraryID = 1;
+  own.setNote("<h1>Reading notes · A/B</h1><p>Personal</p>");
+  await own.save();
+  const group = fixture([], 2, shared);
+  for (const view of [f, group, f]) {
+    view.note();
+    await view.find("note-save").click();
+  }
+  assert.equal(f.notes.length, 3);
+  assert.equal(own.html, "<h1>Reading notes · A/B</h1><p>Personal</p>");
+  assert.match(f.notes[1].html, /<h2>02/);
+  assert.doesNotMatch(f.notes[2].html, /<h2>02/);
+  assert.equal(f.notes[2].libraryID, 2);
+});
+
+test("moving or trashing a note never creates a replacement before the next confirmed save", async () => {
+  for (const change of [
+    note => { note.deleted = true; }, note => { note.parentID = 8; }, note => { note.libraryID = 42; },
+  ]) {
+    const f = fixture();
+    f.note();
+    await f.find("note-save").click();
+    const [old] = f.notes;
+    const original = old.html;
+    change(old);
+    f.note();
+    assert.equal(f.notes.length, 1);
+    await f.find("note-save").click();
+    f.note();
+    await f.find("note-save").click();
+    assert.equal(f.notes.length, 2);
+    assert.equal(old.html, original);
+    assert.match(f.notes[1].html, /<h2>02/);
+  }
+});
+
+test("a read-only note or a damaged schema wrapper is left unchanged without creating duplicates", async () => {
+  const f = fixture();
+  f.note();
+  await f.find("note-save").click();
+  const [note] = f.notes;
+  note.setNote('<div data-schema-version="10"><p>Missing end tag</p>');
+  const old = note.html;
+  f.note();
+  await f.find("note-save").click();
+  assert.match(f.find("note-status").textContent, /left unchanged/);
+  note.isEditable = () => false;
+  await f.find("note-save").click();
+  assert.match(f.find("note-status").textContent, /read-only/);
+  assert.equal(note.html, old);
+  assert.equal(f.notes.length, 1);
+});
+
+test("competing first saves serialize, and a delayed save cannot follow a paper switch", async () => {
+  const shared = {};
+  const first = fixture([], 1, shared), second = fixture([], 1, shared);
+  first.note();
+  second.note();
+  first.find("note-answer").value = "earlier";
+  second.find("note-answer").value = "later";
+  await Promise.all([first.find("note-save").click(), second.find("note-save").click()]);
+  assert.equal(shared.notes.length, 1);
+  assert.match(shared.notes[0].html, /earlier.*<hr>.*later/);
+  first.note();
+  first.find("note-answer").value = "stale";
+  const saving = first.find("note-save").click();
+  first.view.contextEpoch++;
+  await saving;
+  assert.doesNotMatch(shared.notes[0].html, /stale/);
+  assert.equal(first.find("note-dialog"), null);
+});
+
+test("a failed save never pins a note, and a failed preference write cannot invite a duplicate save", async () => {
+  const f = fixture();
+  const save = f.context.Zotero.Item.prototype.save;
+  f.context.Zotero.Item.prototype.save = async () => { throw new Error("Disk full"); };
+  f.note();
+  await f.find("note-save").click();
+  assert.equal(f.prefs.size, 0);
+  assert.match(f.find("note-status").textContent, /Disk full/);
+  f.context.Zotero.Item.prototype.save = save;
+  f.view.manager.setPreference = () => { throw new Error("Preferences locked"); };
+  await f.find("note-save").click();
+  assert.equal(f.notes.length, 1);
+  assert.match(f.find("note-status").textContent, /Note saved/);
+  assert.equal(f.find("note-save").disabled, true);
+  assert.equal(f.find("note-cancel").disabled, false);
 });
 
 test("cancel, switch, revoked permission and standalone PDF never create notes", async () => {

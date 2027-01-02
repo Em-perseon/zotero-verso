@@ -60,9 +60,22 @@ cmd("click", branch + ".vso-branch-title");
 await expect('!branch(".vso-branch-title") && ' + hasReply);
 console.log("answer follow-up and back");
 
-click(more);
-click(".vso-answer-actions button:last-child");
-await expect('get(".vso-note-dialog")?.open');
+async function openNote() {
+  click(more);
+  click(".vso-answer-actions button:last-child");
+  await expect('get(".vso-note-dialog")?.open');
+  assert.equal(read('!!get(".vso-note-dialog").querySelector("select, input[type=checkbox]")'), false);
+}
+const saveNote = async () => {
+  click(".vso-note-save");
+  await expect('!get(".vso-note-dialog")?.open');
+};
+await openNote();
+const notesB = `Zotero.Items.get(${b.id}).getNotes().map(id => Zotero.Items.get(id))`;
+assert.equal(read(notesB + ".length"), 0);
+click(".vso-note-cancel");
+assert.equal(read(notesB + ".length"), 0);
+await openNote();
 cmd("fill", prefix + ".vso-note-thoughts", "check my idea <b>quoted</b>");
 snap("save-note");
 click(".vso-note-save");
@@ -72,7 +85,32 @@ await expect(`Zotero.Items.get(${b.id}).getNotes().some(id => {
     text.includes("&lt;b&gt;") && text.includes("zotero://open-pdf/") && text.includes("The interaction");
 })`);
 await expect('!get(".vso-note-dialog")?.open');
+const first = read(notesB + "[0].key");
+assert.equal(read(notesB + ".length"), 1);
 console.log("child note on B");
+
+// Simulate a native rich-text edit after opening the dialog. Save must read the latest content.
+await openNote();
+const edited = '<div data-citation-items="%5B%5D" data-schema-version="10"><h1>Changed title</h1>';
+read(`(() => {
+  const n = ${notesB}[0];
+  n.setNote('${edited}' + n.getNote().replace(/<h1>.*?<\\/h1>/, "") + '<p><strong>My edit</strong></p></div>');
+  n.saveTx().then(() => { window.versoEditDone = true; });
+  return true;
+})()`);
+await expect("window.versoEditDone");
+cmd("fill", prefix + ".vso-note-answer", "Another explanation");
+snap("append-note");
+await saveNote();
+assert.equal(read(notesB + ".length"), 1);
+const merged = read(notesB + "[0].getNote()");
+assert.ok(merged.startsWith(edited));
+assert.match(merged, /<h2>01.*Verification reply.*<strong>My edit<\/strong>.*<hr><h2>02.*Another explanation.*<\/div>$/);
+await openNote();
+click(".vso-note-cancel");
+assert.equal(read(notesB + "[0].getNote()"), merged);
+assert.equal(read(notesB + "[0].key"), first);
+console.log("no blank notes, appended in place, preserved rich edits and custom title");
 
 click(".vso-add-button");
 click(".vso-region-option");
@@ -125,3 +163,26 @@ await expect('!get(".vso-lookup").hidden && get(".vso-lookup").dataset.mode === 
 cmd("key", prefix + ".vso-lookup-query", "Escape");
 assert.equal(read('get(".vso-input").value'), "比较");
 console.log("mention, historical citation, shortcut and preserved draft");
+
+await openNote();
+assert.equal(read(`Zotero.Items.get(${a.id}).getNotes().length`), 0);
+await saveNote();
+assert.equal(read(`Zotero.Items.get(${a.id}).getNotes().length`), 1);
+assert.equal(read(notesB + ".length"), 1);
+console.log("A and B keep separate reading notes");
+
+cmd("restart");
+read(`(Zotero.Reader.open(${b.attachmentID}), true)`);
+await expect(current + " === " + b.attachmentID + " && " + hasReply);
+if (read('document.querySelector("#zotero-context-pane").collapsed')) {
+  cmd("click", "browser.reader >>> .context-pane-toggle");
+  await expect('!document.querySelector("#zotero-context-pane").collapsed');
+}
+await expect('get(".vso-answer-more")?.getBoundingClientRect().width > 0');
+await openNote();
+cmd("fill", prefix + ".vso-note-answer", "After restart");
+await saveNote();
+assert.equal(read(notesB + ".length"), 1);
+assert.equal(read(notesB + "[0].key"), first);
+assert.match(read(notesB + "[0].getNote()"), /<strong>My edit<\/strong>.*Another explanation.*<h2>03.*After restart/s);
+console.log("restart reused the same note and appended entry 03");

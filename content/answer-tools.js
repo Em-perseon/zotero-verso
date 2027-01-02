@@ -81,10 +81,11 @@
     return item;
   }
 
-  function buildNote(view, data, answer, thoughts) {
+  function buildSection(view, data, answer, thoughts, number) {
     const link = (label, url) => url ? '<a href="' + html(url) + '">' + html(label) + "</a>" : html(label);
     const { ref, user } = data;
-    const blocks = ["<h2>" + html(ref.question || ref.title || "Verso") + "</h2>"];
+    const prefix = String(number).padStart(2, "0") + "\u3000";
+    const blocks = ["<h2>" + prefix + html(ref.question || ref.title || "Verso") + "</h2>"];
     const rows = sources(view, user);
     for (const source of rows) {
       blocks.push("<p>" + link(source.label, source.url) + "</p>");
@@ -99,12 +100,85 @@
     return blocks.join("");
   }
 
+  // A title match could be a personal note. Keep only the saved note key in preferences.
+  function readingNote(view) {
+    const parent = getParent(view);
+    const pref = "readingNote." + parent.libraryID + "." + parent.key;
+    const key = view.manager.getPreference(pref);
+    const note = key && global.Zotero.Items.getByLibraryAndKey(parent.libraryID, key);
+    if (!note || note.deleted || !note.isNote() || note.libraryID !== parent.libraryID
+      || note.parentItemID !== parent.id) return { parent, pref, note: null };
+    if (!note.isEditable()) {
+      throw new Error(tr(view, "没有权限编辑这篇文献的阅读笔记。", "This paper’s reading note is read-only."));
+    }
+    return { parent, pref, note };
+  }
+
+  function appendSection(view, previous, section) {
+    if (!previous) return section;
+    // Preserve the original HTML byte for byte, including Zotero's citation/image metadata.
+    // The editor reads only the inside of its schema container.
+    const addition = "<hr>" + section;
+    if (!/^\s*<div\b[^>]*\sdata-schema-version\s*=/iu.test(previous)) return previous + addition;
+    const end = previous.search(/<\/div>\s*$/iu);
+    if (end < 0) throw new Error(tr(view, "阅读笔记格式异常，原笔记未改动。", "Unexpected format. The reading note was left unchanged."));
+    return previous.slice(0, end) + addition + previous.slice(end);
+  }
+
+  async function saveNote(view, data, answer, thoughts, current) {
+    const { Zotero } = global;
+    const { note: openNote } = readingNote(view);
+    if (openNote) {
+      // Let Zotero queue unsaved typing before our transaction reads the current HTML.
+      for (const editor of Zotero.Notes._editorInstances || []) {
+        if (editor._item?.id === openNote.id) editor.saveSync();
+      }
+      await Zotero.Items.loadDataTypes([openNote], ["note"]);
+    }
+    let binding, warning = "";
+    await Zotero.DB.executeTransaction(async () => {
+      if (!current()) return;
+      // Another window may have completed the first save while we were waiting.
+      const { parent, pref, note } = readingNote(view);
+      const previous = note ? note.getNote() : "";
+      let number = 1;
+      for (const heading of previous.matchAll(/<h2\b[^>]*>\s*(?:<[^>]+>)*(\d{2,8})\u3000/giu)) {
+        number = Math.max(number, Number(heading[1]) + 1);
+      }
+      const section = buildSection(view, data, answer, thoughts, number);
+      if (note) {
+        note.setNote(appendSection(view, previous, section));
+        await note.save();
+        return;
+      }
+      // Only a confirmed save reaches this point. Create the note with its first entry.
+      const created = new Zotero.Item("note");
+      created.libraryID = parent.libraryID;
+      created.parentID = parent.id;
+      const title = [tr(view, "阅读笔记", "Reading notes"), data.ref.title].filter(Boolean).join(" · ");
+      created.setNote("<h1>" + html(title) + "</h1>" + section);
+      await created.save();
+      binding = { pref, key: created.key };
+    }, {
+      onCommit() {
+        if (!binding) return;
+        try { view.manager.setPreference(binding.pref, binding.key); }
+        catch (error) {
+          view.manager.log?.("Cannot remember the reading note", error);
+          warning = tr(view, "笔记已保存，但未能关联到本文，下次保存可能新建笔记。",
+            "Note saved, but linking failed. The next save may create another note.");
+        }
+      },
+    });
+    return warning;
+  }
+
   function noteDialog(view, data, create, state, isCurrent) {
     const item = getParent(view);
     const make = (tag, name, text) => create(view.doc, tag, "vso-note-" + name, text);
     const dialog = view.doc.createElementNS("http://www.w3.org/1999/xhtml", "dialog");
     dialog.className = "vso-note-dialog";
-    const title = tr(view, "保存为 Zotero 笔记", "Save as Zotero note");
+    const title = tr(view, "保存到阅读笔记", "Save to reading notes");
     dialog.setAttribute("aria-label", title);
     const library = global.Zotero.Libraries.get(item.libraryID);
     const parent = make("div", "parent", [library?.name, data.ref.title].filter(Boolean).join(" · "));
@@ -153,17 +227,17 @@
       if (!isCurrent() || !dialog.open) return close();
       pending = save.disabled = cancel.disabled = answer.readOnly = thoughts.readOnly = true;
       try {
-        const parent = getParent(view);
-        const note = new global.Zotero.Item("note");
-        note.libraryID = parent.libraryID;
-        note.parentID = parent.id;
-        note.setNote(buildNote(view, data, answer.value.trim(), thoughts.value.trim()));
-        await note.saveTx();
+        const warning = await saveNote(view, data, answer.value.trim(), thoughts.value.trim(),
+          () => dialog.open && state.close === close && isCurrent());
         if (state.close !== close) return;
         if (!isCurrent()) return close();
         save.textContent = tr(view, "已保存", "Saved");
-        status.textContent = "";
-        global.setTimeout(close, 700);
+        status.textContent = warning;
+        if (warning) {
+          pending = cancel.disabled = false;
+          cancel.textContent = tr(view, "关闭", "Close");
+        }
+        else global.setTimeout(close, 700);
       }
       catch (error) {
         pending = save.disabled = cancel.disabled = answer.readOnly = thoughts.readOnly = false;
