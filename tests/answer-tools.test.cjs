@@ -439,3 +439,18 @@ test("export respects cancellation, paper changes, filtered attachment links and
   assert.equal(f.writes[0][2].mode, "overwrite");
   assert.doesNotMatch(f.writes[0][1], /zotero:\/\//);
 });
+
+test("Markdown and its suggested filename omit paths in titles, sources and PDF selections", async () => {
+  const f = fixture([
+    { ...passage, text: "See /Users/PRIVATE/paper.tex for details" },
+    { text: "Original finding", source: { kind: "answer", title: "Other file:///PRIVATE/title.pdf" } },
+  ]);
+  f.view.context.title = "A paper /home/PRIVATE/draft.pdf";
+  assert.equal(await f.tools.exportChat(f.view, plainText), true);
+  const markdown = f.writes[0][1];
+  assert.match(markdown, /A paper/);
+  assert.match(markdown, /See .* for details/);
+  assert.match(markdown, /Other .*\n\n> Original finding/);
+  assert.doesNotMatch(markdown, /PRIVATE/);
+  assert.doesNotMatch(f.picker.defaultString, /PRIVATE/);
+});

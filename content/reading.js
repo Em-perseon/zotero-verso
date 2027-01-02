@@ -102,9 +102,10 @@
     const refs = Array.from(new Map(selected.map(row => [key(row), row])).values());
     const context = {};
     const displayed = [];
+    // A draft can outlive the paper or PDF even while its chat is still indexed.
+    for (const ref of refs) await paperItem(view, ref);
     for (const [index, ref] of refs.entries()) {
       if (!available(view, ref)) throw unavailable(view);
-      if (!ref.threadID) await paperItem(view, ref);
       const label = "S" + (index + 1);
       const { kind, title, text, pageNumber, pageLabel } = ref;
       context["source" + label] = {

@@ -372,6 +372,8 @@
   const markdown = value => String(value || "").replace(/</gu, "&lt;").replace(/>/gu, "&gt;")
     .replace(/!\[/gu, "&#33;[");
 
+  const exportTitle = view => plain(view.context?.title) || "Verso";
+
   function chatMarkdown(view, plainText) {
     const body = [];
     const entries = modules.Protocol.flattenTurns(view.thread?.turns);
@@ -381,8 +383,8 @@
         body.push("## " + tr(view, "提问", "Question"));
         for (const source of sources(view, entry, first)) {
           const link = source.url ? " · [PDF](" + source.url + ")" : "";
-          body.push("**" + markdown(source.label) + "**" + link);
-          if (source.text) body.push("> " + markdown(source.text).replace(/\r?\n/gu, "\n> "));
+          body.push("**" + markdown(plain(source.label)) + "**" + link);
+          if (source.text) body.push("> " + markdown(plain(source.text)).replace(/\r?\n/gu, "\n> "));
         }
         first = false;
         if (entry.text) body.push(markdown(plain(entry.text)));
@@ -397,7 +399,7 @@
       }
     }
     if (!body.length) throw new Error(tr(view, "当前对话没有可导出的内容。", "No messages to export."));
-    const header = ["# " + markdown(view.context?.title || "Verso")];
+    const header = ["# " + markdown(exportTitle(view))];
     const url = pdfLink(view.context);
     if (url) header.push("[PDF](" + url + ")");
     return [...header, ...body].join("\n\n") + "\n";
@@ -410,7 +412,7 @@
       const { FilePicker } = global.ChromeUtils.importESModule("chrome://zotero/content/modules/filePicker.mjs");
       const picker = new FilePicker();
       picker.init(view.doc.defaultView, tr(view, "导出对话", "Export conversation"), picker.modeSave);
-      const name = (view.context?.title || "Verso").replace(/[<>:"/\\|?*\x00-\x1F]/gu, " ").trim();
+      const name = exportTitle(view).replace(/[<>:"/\\|?*\x00-\x1F]/gu, " ").trim();
       picker.defaultString = Array.from(name || "Verso").slice(0, 72).join("") + ".md";
       picker.defaultExtension = "md";
       picker.appendFilter("Markdown", "*.md");

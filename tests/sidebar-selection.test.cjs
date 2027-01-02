@@ -1203,7 +1203,10 @@ test("restoring a passage reopens its own thread even when the paper has a diffe
   assert.deepEqual(opened, [["passage", false]]);
 });
 
-function sourceDraft() {
+function sourceDraft(t) {
+  const previous = global.Zotero;
+  t.after(() => { global.Zotero = previous; });
+  global.Zotero = { Items: { getByLibraryAndKeyAsync: async (libraryID, key) => ({ libraryID, key }) } };
   const view = titleSendView();
   Object.assign(view.context, { libraryID: 1, itemKey: "A" });
   view.references = [];
@@ -1217,8 +1220,8 @@ function sourceDraft() {
   return { view, ref };
 }
 
-test("send scopes selected answers to one turn, never pins them or shares local identities", async () => {
-  const { view, ref } = sourceDraft();
+test("send scopes selected answers to one turn, never pins them or shares local identities", async t => {
+  const { view, ref } = sourceDraft(t);
   const { Reading } = global.VersoModules;
   Reading.addReference(view, ref);
   assert.equal(view.references.length, 1);
@@ -1242,8 +1245,8 @@ test("send scopes selected answers to one turn, never pins them or shares local 
   assert.equal(view.manager.getPaperThread("1:B"), "other-thread");
 });
 
-test("a rejected send restores sources and a stale owner prevents resubmission", async () => {
-  const { view } = sourceDraft();
+test("a rejected send restores sources and a stale owner prevents resubmission", async t => {
+  const { view } = sourceDraft(t);
   const draft = view.references;
   let calls = 0;
   view.client.startTurn = async () => { calls++; throw new Error("rejected"); };
@@ -1260,8 +1263,8 @@ test("a rejected send restores sources and a stale owner prevents resubmission",
   assert.equal(errors.length, 2);
 });
 
-test("answer excerpts reopen independent follow-ups and never become verbatim PDF text", async () => {
-  const { view, ref } = sourceDraft();
+test("answer excerpts reopen independent follow-ups and never become verbatim PDF text", async t => {
+  const { view, ref } = sourceDraft(t);
   view.manager.setPaperThread(view.context, "main");
   const { Reading, PaperIndex, Protocol } = global.VersoModules;
   view.references = [];
@@ -1327,8 +1330,8 @@ test("lazy reader waits for transcript render even when the ID already matches",
   assert.equal(view.selected, node);
 });
 
-test("reference-only drafts are scoped to paper, thread and Codex home", () => {
-  const { view, ref } = sourceDraft();
+test("reference-only drafts are scoped to paper, thread and Codex home", t => {
+  const { view, ref } = sourceDraft(t);
   const manager = view.manager;
   view.body = {};
   view.item = { id: 7, libraryID: 1 };
@@ -1349,8 +1352,8 @@ test("reference-only drafts are scoped to paper, thread and Codex home", () => {
   assert.equal(view.references[0].text, ref.text);
 });
 
-test("an answer follow-up cannot attach its own origin twice and shift source numbers", async () => {
-  const { view, ref } = sourceDraft();
+test("an answer follow-up cannot attach its own origin twice and shift source numbers", async t => {
+  const { view, ref } = sourceDraft(t);
   const { Reading } = global.VersoModules;
   view.branch = { selection: { source: view.references[0] } };
   view.references = [];
@@ -1360,4 +1363,18 @@ test("an answer follow-up cannot attach its own origin twice and shift source nu
   const result = await Reading.sources(view, view.references);
   assert.deepEqual(result.displayed.map(row => row.source.entryID), [ref.entryID, "second"]);
   assert.deepEqual(Object.keys(result.context), ["sourceS1", "sourceS2"]);
+});
+
+test("a paper trashed after citing its chat cannot send the excerpt from a saved draft", async t => {
+  const { view } = sourceDraft(t);
+  const errors = [];
+  let started = false;
+  global.Zotero.Items.getByLibraryAndKeyAsync = async (libraryID, key) => ({ libraryID, key, deleted: key === "B" });
+  view.client.startTurn = async () => { started = true; return { id: "turn" }; };
+  view.showError = error => errors.push(error.message);
+  await SidebarView.prototype.send.call(view);
+  assert.equal(started, false);
+  assert.equal(errors.length, 1);
+  assert.equal(view.references.length, 1);
+  assert.equal(view.elements.input.value, "这是什么");
 });
