@@ -8,6 +8,8 @@
 
 Ask Codex about a paper in Zotero, or select a few lines and choose **Ask** to discuss just that passage. Switch papers and the sidebar follows. Click a margin bubble to pick up where you left off.
 
+> The download above is the stable **0.2.4** release. You can build [0.3.0-beta.3](docs/reading-lab.md) from source to try cross-paper references, conversation search, questions about PDF regions, and one reading note per paper.
+
 ## Quick start
 
 1. Install [Zotero 10](https://www.zotero.org/download/) and the [Codex CLI](https://developers.openai.com/codex/cli/). This preview was tested on macOS. Windows and Linux have not been verified.
