@@ -53,6 +53,7 @@ for (const file of [
   "content/preferences.js",
   "content/markdown.js",
   "content/anchors.js", "content/paper-index.js", "content/discussions.js",
+  "content/reading.js", "content/lookup.js", "content/regions.js", "content/answer-tools.js",
   "content/sidebar.js",
 ]) {
   const result = spawnSync(process.execPath, ["--check", resolve(projectRoot, file)], {
@@ -81,6 +82,7 @@ const referenceSource = [
   "src/codex-client.ts",
   "content/markdown.js",
   "content/anchors.js", "content/paper-index.js", "content/discussions.js",
+  "content/reading.js", "content/lookup.js", "content/regions.js", "content/answer-tools.js",
   "content/sidebar.js",
 ].map((file) => readFileSync(resolve(projectRoot, file), "utf8")).join("\n");
 const referencedKeys = new Set(

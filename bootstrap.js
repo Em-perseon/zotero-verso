@@ -26,6 +26,7 @@ async function startup({ id, version, rootURI }) {
     "content/visualize.js",
     "content/native-chat.js",
     "content/anchors.js", "content/paper-index.js", "content/discussions.js",
+    "content/reading.js", "content/lookup.js", "content/regions.js", "content/answer-tools.js",
     "content/sidebar.js",
     "content/main.js",
   ]) {

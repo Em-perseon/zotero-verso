@@ -54,11 +54,13 @@ var VersoPlugin: VersoPluginObject = {
 
     this.storageHome = String(this.getPreference("codexHome") || "");
 
-    const [stylesheetText, visualStyles, katexStylesheet, mermaidSource] = await Promise.all([
+    const [stylesheetText, visualStyles, katexStylesheet, mermaidSource, ...readingStyles] = await Promise.all([
       Zotero.File.getResourceAsync(rootURI + "content/style.css"),
       Zotero.File.getResourceAsync(rootURI + "content/visualize.css"),
       Zotero.File.getResourceAsync(rootURI + "content/vendor/katex/katex.min.css"),
       Zotero.File.getResourceAsync(rootURI + "content/vendor/beautiful-mermaid/beautiful-mermaid.min.js"),
+      ...["reading", "lookup", "regions", "answer-tools"].map(name =>
+        Zotero.File.getResourceAsync(rootURI + "content/" + name + ".css")),
     ]);
     const katexFontRoot = `${rootURI}content/vendor/katex/`;
     const resolvedKatexStylesheet = katexStylesheet.replace(
@@ -82,7 +84,7 @@ var VersoPlugin: VersoPluginObject = {
     });
     this.sidebarOptions = {
       client: this.client,
-      stylesheetText: `${stylesheetText}\n${visualStyles}\n${resolvedKatexStylesheet}`,
+      stylesheetText: `${stylesheetText}\n${visualStyles}\n${readingStyles.join("\n")}\n${resolvedKatexStylesheet}`,
       rootURI,
       getPreference: (name) => this.getPreference(name),
       setPreference: (name, value) => this.setPreference(name, value),

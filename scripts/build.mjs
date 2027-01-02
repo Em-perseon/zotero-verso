@@ -27,6 +27,8 @@ const inputs = [
   "_locales", "manifest.json", "bootstrap.js", "prefs.js", ...compiledScripts,
   "content/visualize.js", "content/visualize.css", "content/native-chat.js",
   "content/anchors.js", "content/paper-index.js", "content/discussions.js",
+  "content/reading.js", "content/lookup.js", "content/regions.js", "content/answer-tools.js",
+  "content/reading.css", "content/lookup.css", "content/regions.css", "content/answer-tools.css",
   "content/sidebar.js", "content/markdown.js", "content/preferences.js",
   "content/preferences.xhtml", "content/icon.svg", "content/style.css", "content/vendor",
   "locale", "LICENSE", "NOTICE.md",
