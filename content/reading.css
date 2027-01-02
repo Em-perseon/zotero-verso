@@ -1,0 +1,57 @@
+.vso-shell .vso-source {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-inline: 9px 4px;
+  border-inline-start: 2px solid var(--vso-border);
+}
+.vso-shell .vso-source-link {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  gap: 2px;
+  padding-block: 3px;
+}
+.vso-source-link span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+}
+.vso-source-label, .vso-source-hint {
+  color: var(--vso-muted);
+  font-size: 11px;
+}
+.vso-shell .vso-source-link:hover .vso-source-label,
+.vso-shell .vso-compare:hover {
+  text-decoration: underline;
+}
+.vso-shell .vso-compare {
+  justify-self: start;
+  padding: 4px 9px;
+  border-radius: 12px;
+  background: var(--vso-soft);
+  font-size: 12px;
+}
+.vso-shell .vso-cite-link {
+  display: inline;
+  color: var(--vso-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.vso-source-link[aria-expanded="true"] span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.vso-source-link[aria-expanded="true"] .vso-source-text {
+  user-select: text;
+  line-height: 1.5;
+}
+
+/* An inactive reader pane can still overlap the active PDF's search result. */
+#zotero-context-pane-item-deck > item-details:not(.deck-selected) [data-vso-panel] > collapsible-section[custom] > [data-type="body"] {
+  visibility: hidden;
+}
