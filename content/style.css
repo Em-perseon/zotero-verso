@@ -560,7 +560,105 @@
   background: var(--vso-softer) !important;
 }
 
+/* Share the transcript's grid cell, leaving the native scrollbar accessible. */
+.vso-chat-view:has(> .vso-timeline:not([hidden])) > .vso-transcript {
+  padding-inline-end: max(var(--vso-inset), 30px);
+}
+
+.vso-timeline {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
+  padding: 8px 10px 8px 0;
+  pointer-events: none;
+}
+
+.vso-timeline-rail {
+  position: relative;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+}
+
+.vso-shell .vso-timeline-tick {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 20px;
+  height: 22px;
+  min-height: 15px;
+  padding: 0 1px 0 0;
+  border-radius: 5px;
+}
+
+.vso-timeline-tick::before {
+  content: "";
+  forced-color-adjust: none;
+  height: 2px;
+  width: 7px;
+  border-radius: 2px;
+  background: var(--vso-border-strong);
+}
+
+.vso-timeline-tick:is(:hover, :focus-visible)::before {
+  background: var(--vso-muted);
+  width: 11px;
+}
+
+.vso-timeline-tick[aria-current]::before {
+  width: 13px;
+  background: var(--vso-fg);
+}
+
+.vso-shell button.vso-timeline-tick:focus-visible {
+  outline: 1px solid var(--vso-muted);
+  outline-offset: -1px;
+}
+
+.vso-timeline-preview {
+  position: absolute;
+  right: 35px;
+  max-width: min(310px, calc(100% - 44px));
+  max-height: calc(100% - 8px);
+  padding: 9px 12px;
+  overflow: hidden;
+  border: 1px solid var(--vso-border);
+  border-radius: 12px;
+  background: var(--vso-panel);
+  box-shadow: var(--vso-shadow);
+  font-size: calc(13 * var(--vso-font-unit));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.vso-timeline-count {
+  display: block;
+  font-size: calc(11 * var(--vso-font-unit));
+  color: var(--vso-muted);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 2px;
+}
+
+.vso-timeline-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vso-timeline-tick::before { transition: width 130ms, background-color 130ms; }
+}
+
 .vso-transcript {
+  grid-area: 1 / 1;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -640,19 +738,68 @@
   user-select: text !important;
 }
 
+/* Keep the question, its citations and images together. Assistant prose and
+   Markdown dividers keep the entire reading width. */
 .vso-user {
+  align-items: flex-end;
   margin-bottom: 24px;
 }
 
 .vso-message ~ .vso-user {
-  padding-top: 22px;
-  border-top: 1px solid var(--vso-border);
+  margin-top: 38px;
+}
+
+.vso-user .vso-message-body {
+  width: fit-content;
+  max-width: 92%;
+  padding: 9px 14px;
+  border-radius: 17px;
+  background: var(--vso-soft);
 }
 
 .vso-user .vso-message-content {
-  font-size: calc(16 * var(--vso-font-unit));
-  line-height: 1.55;
-  font-weight: 600;
+  line-height: 1.6;
+  font-weight: 500;
+}
+
+.vso-user .vso-message-body:has(.vso-message-selections:not(:empty)) {
+  border-radius: 14px;
+  padding-block: 11px;
+}
+
+.vso-user .vso-message-selections:not(:empty) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+
+.vso-user .vso-message-content + .vso-message-selections:not(:empty) {
+  margin-top: 8px;
+}
+
+.vso-user .vso-message-selections :is(.vso-message-selection, .vso-source) {
+  margin: 0;
+  border-inline-start-color: var(--vso-border-strong);
+}
+
+.vso-user .vso-message-selections .vso-source-link {
+  padding: 0;
+}
+
+.vso-user .vso-message-selections .vso-source-text {
+  color: var(--vso-muted);
+}
+
+@container (max-width: 340px) {
+  .vso-user .vso-message-body {
+    max-width: 96%;
+    padding-inline: 11px;
+  }
+}
+
+@media (forced-colors: active) {
+  .vso-user .vso-message-body { border: 1px solid ButtonText; }
 }
 
 .vso-message-images {
@@ -662,7 +809,7 @@
   gap: 4px;
 }
 
-.vso-message-content + .vso-message-images {
+:is(.vso-message-content, .vso-message-selections) + .vso-message-images {
   margin-top: 8px;
 }
 
@@ -2137,7 +2284,7 @@
 }
 .vso-branch-host[data-mode="float"] .vso-topbar { cursor: grab; user-select: none; }
 .vso-branch-host[data-mode="float"] .vso-topbar:active { cursor: grabbing; }
-.vso-branch-host[data-mode="float"] .vso-transcript { padding-block: 3px 4px; }
+.vso-branch-host[data-mode="float"] .vso-transcript { padding-block: 3px var(--vso-transcript-bottom-space, 4px); }
 .vso-branch-host[data-mode="float"] .vso-composer { margin: 5px 10px 9px; }
 .vso-branch-host[data-mode="float"] .vso-topbar { padding-block: 4px; }
 .vso-branch-host .vso-empty {

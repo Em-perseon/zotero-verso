@@ -3,6 +3,10 @@ zotero-verso-pane-header =
 zotero-verso-pane-sidenav =
     .tooltiptext = Verso
 
+zotero-verso-timeline =
+    .aria-label = Questions in this chat
+zotero-verso-timeline-image =
+    .aria-label = Image question
 zotero-verso-history =
     .title = Chat history
     .aria-label = Chat history

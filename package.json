@@ -1,6 +1,6 @@
 {
   "name": "verso",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "private": true,
   "description": "Ask Codex about a passage in Zotero and return to the discussion from the PDF margin.",
   "license": "MIT",

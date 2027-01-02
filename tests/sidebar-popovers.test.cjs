@@ -137,6 +137,113 @@ test("paper context stays out of the composer while the add menu remains availab
   assert.ok(view.elements.contextPopover.children.includes(view.elements.generateImageOption));
 });
 
+function conversation(t, entries) {
+  const view = mountedView();
+  const { transcript } = view.elements;
+  transcript.style.removeProperty = () => {};
+  transcript.clientHeight = 600;
+  transcript.scrollHeight = 1400;
+  transcript.getBoundingClientRect = () => ({ top: 100, bottom: 700 });
+  const markdown = global.VersoModules.Markdown;
+  const previous = markdown.appendMarkdown;
+  markdown.appendMarkdown = (_doc, node, text) => { node.textContent = text; };
+  t.after(() => { markdown.appendMarkdown = previous; });
+  view.renderTranscript(entries);
+  transcript.scrollTop = 0;
+  const nodes = transcript.children.filter(node => view.transcriptEntries.get(node).entry.role === "user");
+  nodes.forEach((node, i) => {
+    node.getBoundingClientRect = () => ({ top: 117 + i * 400 - transcript.scrollTop, bottom: 156 + i * 400 - transcript.scrollTop });
+  });
+  return view;
+}
+
+test("the timeline appears on the second question, ignores answer headings and resets on a chat switch", t => {
+  const view = conversation(t, [{ role: "user", text: "First" }, { role: "assistant", text: "## Heading?" }]);
+  const { transcript } = view.elements;
+  const { nav } = view.timeline;
+  const [rail] = nav.children;
+  assert.equal(nav.hidden, true);
+  view.positionMessageAtTop = () => {};
+  view.appendOptimisticUser("Second", [], [{ text: "A long quote", pageNumber: 3 }]);
+  assert.equal(nav.hidden, false);
+  const body = transcript.children.at(-1).children[0];
+  assert.deepEqual(body.children.map(child => child.className), ["vso-message-content", "vso-message-selections"]);
+  assert.deepEqual(rail.children.map(tick => tick.getAttribute("aria-label")), ["First", "Second"]);
+  const stale = rail.children[0];
+  view.renderEmpty("", "");
+  assert.equal(nav.hidden, true);
+  assert.equal(rail.children.length, 0);
+  view.positionMessageAtTop = () => assert.fail("a stale tick must not navigate in a new chat");
+  stale.click();
+});
+
+test("scrolling updates the active question and jumping by node preserves the draft and transcript", t => {
+  const view = conversation(t, [
+    { role: "user", text: "Same question" }, { role: "assistant", text: "Answer" },
+    { role: "user", text: "Same question" }, { role: "assistant", text: "Other answer" },
+    { role: "user", text: "Final question" },
+  ]);
+  const { transcript, input } = view.elements;
+  const [rail] = view.timeline.nav.children;
+  const before = transcript.children.slice();
+  input.value = "Unsent draft";
+  function scroll(y) {
+    transcript.scrollTop = y;
+    transcript.listeners.get("scroll")();
+    return rail.children.map(tick => tick.getAttribute("aria-current") === "location");
+  }
+  assert.deepEqual(scroll(0), [true, false, false]);
+  assert.deepEqual(scroll(125), [true, false, false]);
+  assert.deepEqual(scroll(410), [false, true, false]);
+  assert.deepEqual(scroll(800), [false, false, true]);
+  let target;
+  view.positionMessageAtTop = node => { target = node; };
+  rail.children[1].click();
+  assert.equal(target, before[2]);
+  assert.equal(rail.children[1].tabIndex, 0);
+  assert.equal(rail.children[2].tabIndex, -1);
+  assert.equal(input.value, "Unsent draft");
+  assert.deepEqual(transcript.children, before);
+  view.timeline.destroy();
+  assert.equal(transcript.listeners.has("scroll"), false);
+});
+
+test("preview and keyboard navigation support quotes, image-only questions and long chats", t => {
+  const view = conversation(t, [
+    { role: "user", text: "", selections: [{ text: "Quote\n <example>" }] },
+    { role: "assistant", text: "Details" },
+    ...Array.from({ length: 60 }, (_, n) => ({ role: "user", text: "Question " + n })),
+    { role: "user", text: "", images: [{ url: "unavailable" }] },
+  ]);
+  const [rail, preview] = view.timeline.nav.children;
+  const [quote] = rail.children;
+  assert.equal(rail.children.length, 62);
+  assert.equal(rail.children.at(-1).getAttribute("data-vso-l10n-id"), "zotero-verso-timeline-image");
+  quote.listeners.get("pointerenter")();
+  assert.equal(preview.hidden, false);
+  assert.equal(preview.children[0].textContent, "1 / 62");
+  assert.equal(preview.children[1].textContent, "Quote <example>");
+  assert.equal(preview.children[1].childElementCount, 0);
+  const key = (key, target) => rail.listeners.get("keydown")({ key, target, preventDefault() {}, stopPropagation() {} });
+  key("Escape", quote);
+  assert.equal(preview.hidden, true);
+  key("End", quote);
+  assert.equal(view.doc.activeElement, rail.children.at(-1));
+  key("Home", view.doc.activeElement);
+  key("ArrowDown", view.doc.activeElement);
+  assert.equal(view.doc.activeElement, rail.children[1]);
+
+  // The rail must still follow the transcript after keyboard focus moved to its end.
+  key("End", view.doc.activeElement);
+  Object.assign(rail, { clientHeight: 200, scrollHeight: 1240, scrollTop: 1040 });
+  rail.children.forEach((node, index) => Object.assign(node, { offsetTop: index * 20, offsetHeight: 20 }));
+  const { transcript } = view.elements;
+  transcript.scrollTop = 0;
+  transcript.listeners.get("scroll")();
+  assert.ok(rail.scrollTop <= 0);
+  assert.equal(quote.getAttribute("aria-current"), "location");
+});
+
 test("opening the chat picker loads history on demand", () => {
   const view = mountedView();
   let loads = 0;

@@ -3,6 +3,10 @@ zotero-verso-pane-header =
 zotero-verso-pane-sidenav =
     .tooltiptext = Verso
 
+zotero-verso-timeline =
+    .aria-label = 提问时间线
+zotero-verso-timeline-image =
+    .aria-label = 图片提问
 zotero-verso-history =
     .title = 历史对话
     .aria-label = 历史对话

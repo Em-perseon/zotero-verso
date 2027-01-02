@@ -1068,6 +1068,149 @@
     return pages.get(pageIndex);
   }
 
+  // Keep navigation outside the log. Streaming, editing and restoring a thread
+  // rely on one transcript child per entry, including non-message entries.
+  function mountTimeline(view) {
+    const { doc } = view;
+    const win = doc.defaultView;
+    const nav = createL10n(doc, "nav", "vso-timeline", "zotero-verso-timeline", null);
+    const rail = create(doc, "div", "vso-timeline-rail");
+    const preview = create(doc, "div", "vso-timeline-preview");
+    const count = create(doc, "span", "vso-timeline-count");
+    const text = create(doc, "span", "vso-timeline-text");
+    preview.setAttribute("aria-hidden", "true");
+    preview.hidden = nav.hidden = true;
+    preview.append(count, text);
+    nav.append(rail, preview);
+
+    let questions = [], current = -1, frame = 0;
+    const { transcript } = view.elements;
+    function hide() { preview.hidden = true; }
+    function show(tick, index) {
+      count.textContent = (index + 1) + " / " + questions.length;
+      text.textContent = tick.getAttribute("aria-label");
+      preview.hidden = false;
+      const box = nav.getBoundingClientRect();
+      const rect = tick.getBoundingClientRect();
+      const y = (rect.top + rect.bottom) / 2 - box.top - preview.offsetHeight / 2;
+      preview.style.top = Math.max(4, Math.min(y, nav.clientHeight - preview.offsetHeight - 4)) + "px";
+    }
+
+    function mark(index) {
+      const tick = rail.children[index];
+      if (index !== current) {
+        const prev = rail.children[current];
+        if (prev) {
+          prev.removeAttribute("aria-current");
+          prev.tabIndex = -1;
+        }
+        current = index;
+        tick.setAttribute("aria-current", "location");
+        tick.tabIndex = 0;
+      }
+      if (rail.scrollHeight > rail.clientHeight) {
+        if (tick.offsetTop < rail.scrollTop || tick.offsetTop + tick.offsetHeight > rail.scrollTop + rail.clientHeight) {
+          rail.scrollTop = tick.offsetTop - (rail.clientHeight - tick.offsetHeight) / 2;
+        }
+      }
+    }
+
+    function update() {
+      frame = 0;
+      if (view.destroyed || nav.hidden || !transcript.clientHeight) return;
+      const { scrollTop, clientHeight, scrollHeight } = transcript;
+      if (scrollTop > 0 && scrollTop + clientHeight >= scrollHeight - 1) return mark(questions.length - 1);
+      // Find the first question starting in the viewport without reading the
+      // layout of every earlier message on each scroll.
+      const top = transcript.getBoundingClientRect().top;
+      let lo = 0, hi = questions.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (questions[mid].getBoundingClientRect().top < top - 1) lo = mid + 1;
+        else hi = mid;
+      }
+      const nearTop = lo < questions.length && questions[lo].getBoundingClientRect().top <= top + clientHeight / 4;
+      mark(nearTop ? lo : Math.max(0, lo - 1));
+    }
+
+    function schedule() {
+      if (nav.hidden || frame) return;
+      if (win?.requestAnimationFrame) frame = win.requestAnimationFrame(update);
+      else update();
+    }
+
+    function makeTick(node, index) {
+      const { entry } = view.transcriptEntries.get(node);
+      const label = entry.text?.trim() || entry.selections?.[0]?.text;
+      const tick = create(doc, "button", "vso-timeline-tick");
+      tick.type = "button";
+      tick.tabIndex = -1;
+      if (label) tick.setAttribute("aria-label", label.replace(/\s+/gu, " ").trim());
+      else setL10n(tick, "zotero-verso-timeline-image");
+      tick.addEventListener("pointerenter", () => show(tick, index));
+      tick.addEventListener("pointerleave", hide);
+      tick.addEventListener("focus", () => { if (tick.matches(":focus-visible")) show(tick, index); });
+      tick.addEventListener("blur", hide);
+      tick.addEventListener("click", () => {
+        if (view.destroyed || questions[index] !== node || node.parentNode !== transcript) return;
+        hide();
+        view.positionMessageAtTop(node);
+        mark(index);
+      });
+      return tick;
+    }
+
+    rail.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !preview.hidden) hide();
+      else if (["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
+        const i = Array.prototype.indexOf.call(rail.children, event.target);
+        const last = questions.length - 1;
+        const next = event.key === "Home" ? 0 : event.key === "End" ? last
+          : Math.max(0, Math.min(last, i + (event.key === "ArrowUp" ? -1 : 1)));
+        rail.children[next].focus();
+      }
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    // Focusing an offscreen tick scrolls the rail after the focus event.
+    rail.addEventListener("scroll", () => {
+      if (preview.hidden) return;
+      const focused = doc.activeElement;
+      if (focused?.parentNode === rail && focused.matches(":focus-visible")) {
+        show(focused, Array.prototype.indexOf.call(rail.children, focused));
+      }
+      else hide();
+    });
+    transcript.addEventListener("scroll", schedule);
+    const resize = win?.ResizeObserver && new win.ResizeObserver(schedule);
+    resize?.observe(transcript);
+
+    function sync() {
+      const nodes = Array.from(transcript.children)
+        .filter(node => view.transcriptEntries?.get(node)?.entry.role === "user");
+      if (nodes.length !== questions.length || nodes.some((n, i) => questions[i] !== n)) {
+        hide();
+        text.textContent = count.textContent = "";
+        current = -1;
+        questions = nodes;
+        nav.hidden = nodes.length < 2;
+        rail.replaceChildren(...(nav.hidden ? [] : nodes.map(makeTick)));
+      }
+      schedule();
+    }
+
+    function destroy() {
+      resize?.disconnect();
+      transcript.removeEventListener("scroll", schedule);
+      if (frame) win.cancelAnimationFrame(frame);
+      nav.hidden = true;
+      rail.replaceChildren();
+      questions = [];
+    }
+    return { nav, sync, destroy };
+  }
+
   class SidebarView {
     constructor(manager, props) {
       this.manager = manager;
@@ -1514,6 +1657,8 @@
         commandMenu,
       };
 
+      this.timeline = mountTimeline(this);
+      chatView.append(this.timeline.nav);
       this.cleanupAccessibility = observeAccessibility(enabled => {
         root.classList.toggle("vso-ax", enabled);
         this.imagePreviewDialog?.classList.toggle("vso-ax", enabled);
@@ -3576,6 +3721,7 @@
       messages.slice(retained).forEach((entry, offset) => this.appendEntry(entry, {
         editMode: retained + offset === latestUserIndex ? "revert" : "fork",
       }));
+      this.timeline?.sync();
       if (!preserveScroll) transcript.scrollTop = transcript.scrollHeight;
     }
 
@@ -3621,6 +3767,7 @@
       this.disposeInteractiveViews();
       const transcript = this.elements.transcript;
       transcript.replaceChildren();
+      this.timeline?.sync();
       const empty = create(this.doc, "div", `vso-empty${busy ? " vso-empty-busy" : ""}`);
       if (busy) {
         empty.append(create(this.doc, "span", "vso-spinner"));
@@ -4012,6 +4159,7 @@
         }
       }
       const body = create(this.doc, "div", "vso-message-body");
+      if (entry.text) body.append(content);
       if (entry.role === "user" && entry.selections?.length) {
         const selections = create(this.doc, "div", "vso-message-selections");
         let sourceIndex = 0;
@@ -4033,7 +4181,6 @@
         }
         body.append(selections);
       }
-      if (entry.text) body.append(content);
       this.appendMessageImages(body, entry.images);
       article.prepend(body);
       this.updateMessageActions(article, entry, { streaming, editMode });
@@ -4091,6 +4238,7 @@
     appendOptimisticUser(text, images = [], selections = []) {
       this.elements.transcript.querySelector(".vso-empty")?.remove();
       const message = this.appendEntry({ role: "user", text, images, selections });
+      this.timeline?.sync();
       this.positionMessageAtTop(message);
     }
 
@@ -4788,6 +4936,7 @@
 
     destroy() {
       if (this.destroyed) return;
+      this.timeline?.destroy();
       this.reading?.destroy();
       this.nativeChat?.reset();
       cancelStreamingFrame(this);
